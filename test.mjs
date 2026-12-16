@@ -26,7 +26,7 @@ async function open(hash='',practice=false){
       try{return await route.fulfill({contentType:'application/json',body:sql('select public.louvre('+args.join(',')+');')})}
       catch(e){return route.fulfill({status:400,json:{message:e.stderr}})}
     }
-    if(path==='config.js'&&!practice) return route.fulfill({contentType:'text/javascript',body:"export const url='https://test.invalid',key='test'"})
+    if(path==='config.js') return route.fulfill({contentType:'text/javascript',body:practice?"export const url='',key=''":"export const url='https://test.invalid',key='test'"})
     if(path==='jewel.js') return route.abort()
     return route.fulfill({path:path||'index.html'})
   })
