@@ -17,6 +17,9 @@ assert(matchLabel(13,'La LIBERTÉ\nguidant le peuple'))
 assert(!matchLabel(10,'Mona Lisa et Vénus de Milo'))
 assert(!matchLabel(10,'Leonardo da Vinci'))
 assert.equal(clues.length,20)
+assert.equal(new Set(clues.map(c=>c.fact)).size,20)
+assert.equal(new Set(clues.map(c=>c.joke[1])).size,20)
+assert(clues.every(c=>c.fact && c.joke[0] && c.joke[1]))
 assert(sections.every(s=>[2,3].includes(s[2].length)))
 // Run only against a local test database containing schema.sql.
 function sql(query){
@@ -50,6 +53,8 @@ async function open(hash='',practice=false){
 }
 async function find(page){
   await page.locator('.card').first().click()
+  assert.equal(await page.textContent('.history p'),clues[0].fact)
+  assert.equal(await page.locator('.joke').count(),0)
   assert.equal(await page.locator('.reward').count(),0)
   await page.locator('#artwork').setInputFiles('portrait.jpg')
   const img=page.locator('#preview img')
@@ -75,6 +80,10 @@ async function find(page){
     assert.equal(await page.locator('#preview button').isVisible(),text.startsWith('Grand'))
   }
   await page.getByText('Confirm find').click()
+  await page.getByText('Dad joke unlocked').waitFor()
+  assert.equal(await page.locator('.joke details p').isVisible(),false)
+  await page.getByText('Reveal punchline').click()
+  assert.equal(await page.innerText('.joke details p'),clues[0].joke[1])
   await page.getByText('Great Sphinx of Tanis').waitFor()
   await page.getByText('Guardian of Tanis').waitFor()
   await page.click('#dismiss')
@@ -102,6 +111,7 @@ try{
   await host.waitForSelector('.slot img[src]')
   assert.equal(await host.locator('.slot').count(),40)
   await host.locator('.slot img').click()
+  assert.equal(await host.locator('.joke').count(),0)
   assert.equal(await host.locator('.reward').count(),0)
   await host.click('#dismiss')
   assert(await host.evaluate(()=>document.documentElement.scrollWidth<=375))
@@ -126,6 +136,12 @@ try{
   await practice.click('#resume')
   await practice.getByText('Bags',{exact:true}).click()
   assert.equal(await practice.locator('.slot .seal').count(),20)
+  for(const [index,clue] of clues.entries()){
+    await practice.locator('.slot').nth(index).click()
+    assert.equal(await practice.textContent('.history p'),clue.fact)
+    assert.equal(await practice.textContent('.joke details p'),clue.joke[1])
+    await practice.click('#dismiss')
+  }
   await practice.locator('.slot[data-item="5"]').click()
   await practice.click('#explore')
   await practice.waitForFunction(()=>document.querySelector('model-viewer')?.loaded,null,{timeout:30000})

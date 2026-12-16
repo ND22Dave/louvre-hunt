@@ -18,6 +18,8 @@ Use only for personal visits. Follow [Louvre photography rules](https://contact.
 
 ## Discovery rewards
 
+Every clue shows a historical fact before scoring. After verification, open **Reveal punchline** to finish the dad joke. Each player can revisit their own jokes from Bags, including after the host closes the game.
+
 Each confirmed find adds an engraved badge to the player's own photo slot. Open the slot to see the badge and, for nine finds, choose **Explore in 3D**. Drag to rotate, pinch to zoom and expand **Look closer** for an observation prompt. Other players' photos remain shared. Unlocking is a gameplay rule in the interface. Public assets are accessible outside the game.
 
 The locally hosted venus.glb is an adaptation of [Scan the World's Venus de Milo](https://commons.wikimedia.org/wiki/File:Scan_the_World_-_Venus_de_Milo.stl). The scan and this GLB are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The mesh was simplified to 55,000 triangles, centered, rescaled, rotated upright and converted from STL to GLB for [model-viewer](https://modelviewer.dev/).

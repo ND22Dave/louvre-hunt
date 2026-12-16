@@ -32,7 +32,7 @@ dialog.addEventListener('close',()=>{
 $('#rules').onclick=()=>popup(`<small>Field guide</small><h2>How to play</h2>
 <p>Play head to head. Share the code privately and keep the host’s original browser. Add an artwork photo for your bag, then photograph its label. Frame the French or English title closely. For the two apartment clues, scan the room name.</p>
 <p>Your device reads the label. Only the matched title and artwork photo are submitted. Retake a blurry or mismatched label without losing the artwork preview.</p>
-<p>Each find earns a badge. Open your own bag to revisit it and explore selected sculptures in 3D. Some models load from Sketchfab when you tap Explore.</p>
+<p>Each clue includes a history fact. Verify your find to earn a badge and a dad joke. Reopen your bag to share the punchline or explore selected sculptures in 3D. Some models load from Sketchfab when you tap Explore.</p>
 <p>Each unique find earns one point. Most finds wins, and ties share rank. Everyone with the code can browse the bags and final scores.</p>
 <p>Use a nickname. Keep people out of frame. For personal use only in permanent galleries where permitted. No flash, lights or selfie sticks. Follow posted signs and skip unavailable works.</p>
 <a href="https://www.louvre.fr/en/visit/map-entrances-directions">Museum map</a>`)
@@ -180,10 +180,14 @@ function detail(item,owner){
   const c=clues[item-1], player=game.players.find(p=>p.id===owner), id=player?.bag[item]
   popup(`<small>${number(item)} · ${c.wing}</small><h3>${c.section}</h3>${tags(c)}
   <p>${c.question}</p>
-  ${id&&owner===game.me?reward(item):''}
+  <aside class="history"><small>Did you know?</small><p>${c.fact}</p></aside>
+  ${id&&owner===game.me?`<section class="joke"><small>Dad joke unlocked</small>
+    <p>${c.joke[0]}</p><details><summary>Reveal punchline</summary><p>${c.joke[1]}</p></details>
+    </section>${reward(item)}`:''}
   ${id?`<img data-photo="${id}" alt="${c.title}"><small>Found by ${esc(player.name)}</small>`:''}
-  ${id||game.closed?`<h3>${c.title}</h3><p>${c.fact}</p>`:
+  ${id||game.closed?`<h3>${c.title}</h3>`:
   owner===game.me?`<details><summary>Reveal the name</summary>${c.title}</details>
+  <p>Verify your find to unlock a dad joke.</p>
   <p>Only where permitted. No flash or bystanders. Everyone with the code can see your photo.</p>
   <label class="upload">1 · Add artwork photo<input id="artwork" type="file" accept="image/*"></label><div id="preview"></div>`:'Empty slot'}`)
   if(id) showPhoto($('article img'))
