@@ -1,5 +1,6 @@
 import {clues} from './clues.js'
 import {url,key} from './config.js'
+import {matchLabel,readLabel} from './labels.js'
 
 const $ = s=>document.querySelector(s)
 const main = $('main'), dialog = $('dialog'), article = $('article')
@@ -14,7 +15,7 @@ const invite = location.hash.slice(1).toUpperCase()
 const credential = localStorage.louvreToken ||= crypto.randomUUID()
 
 function tell(message){
-  const target=dialog.open ? $('article output') : $('[role=status]')
+  const target=dialog.open ? $('article output') : $('body>[role=status]')
   clearTimeout(notice)
   target.textContent=message
   notice=setTimeout(()=>target.textContent='',6000)
@@ -25,7 +26,8 @@ function popup(html){
 }
 $('#dismiss').onclick=()=>dialog.close()
 $('#rules').onclick=()=>popup(`<small>Field guide</small><h2>How to play</h2>
-<p>Play head to head. Share the code privately and keep the host’s original browser. Choose any clue, find the work and add your own photo. We take your word for it.</p>
+<p>Play head to head. Share the code privately and keep the host’s original browser. Add an artwork photo for your bag, then photograph its label. Frame the French or English title closely. For the two apartment clues, scan the room name.</p>
+<p>Your device reads the label. Only the matched title and artwork photo are submitted. Retake a blurry or mismatched label without losing the artwork preview.</p>
 <p>Each unique find earns one point. Most finds wins, and ties share rank. Everyone with the code can browse the bags and final scores.</p>
 <p>Use a nickname. Keep people out of frame. For personal use only in permanent galleries where permitted. No flash, lights or selfie sticks. Follow posted signs and skip unavailable works.</p>
 <a href="https://www.louvre.fr/en/visit/map-entrances-directions">Museum map</a>`)
@@ -177,18 +179,46 @@ function detail(item,owner){
   ${id||game.closed?`<h3>${c.title}</h3><p>${c.fact}</p>`:
   owner===game.me?`<details><summary>Reveal the name</summary>${c.title}</details>
   <p>Only where permitted. No flash or bystanders. Everyone with the code can see your photo.</p>
-  <label class="upload">Add a photo<input type="file" accept="image/*"></label><div id="preview"></div>`:'Empty slot'}`)
+  <label class="upload">1 · Add artwork photo<input id="artwork" type="file" accept="image/*"></label><div id="preview"></div>`:'Empty slot'}`)
   if(id) showPhoto($('article img'))
-  if($('.upload input')) $('.upload input').onchange=async e=>{
+  if($('#artwork')) $('#artwork').onchange=async e=>{
     const file=e.target.files[0], preview=$('#preview')
     if(!file) return
     preview.textContent='Preparing photo…'
     try{
       const jpeg=await compress(file)
       if(e.target.files[0]!==file) return
-      preview.innerHTML='<img alt="Preview"><button class="primary">Confirm find · +1</button>'
+      preview.innerHTML=`<img alt="Preview">
+        <p>Frame just the ${item>=19?'room name':'title on the museum label'}. Hold steady and avoid glare. This photo stays on your device.</p>
+        <label class="upload">2 · Scan label<input id="label" type="file" accept="image/*" capture="environment"></label>
+        <p id="scan" role="status"></p><button hidden class="primary">Confirm find · +1</button>`
       preview.querySelector('img').src='data:image/jpeg;base64,'+jpeg
-      preview.querySelector('button').onclick=()=>change('find',{item,jpeg})
+      const input=preview.querySelector('#label'), status=preview.querySelector('#scan'), confirm=preview.querySelector('button')
+      input.scrollIntoView({block:'nearest'})
+      input.onchange=async()=>{
+        const label=input.files[0]
+        if(!label) return
+        input.value=''
+        input.disabled=true
+        confirm.hidden=true
+        status.textContent='Reading label… The first scan may take a moment.'
+        try{
+          const text=await readLabel(label)
+          const label_text=matchLabel(item,text)
+          if(!label_text){
+            status.textContent=text?'No unique match. Retake just the title. Read “'+text.slice(0,100)+'”':'No text found. Move closer and retake the label.'
+            return
+          }
+          status.textContent='Label matched · '+c.title
+          confirm.onclick=()=>change('find',{item,jpeg,label_text})
+          confirm.hidden=false
+        }catch{
+          status.textContent='Could not scan. Check your connection and retry with a clear photo.'
+        }finally{
+          input.disabled=false
+          if(preview.isConnected) (confirm.hidden?status:confirm).scrollIntoView({block:'nearest'})
+        }
+      }
     }catch{preview.textContent='Cannot read photo. Try a JPEG or PNG.'}
   }
 }

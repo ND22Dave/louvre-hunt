@@ -38,7 +38,9 @@ article img{width:100%;max-height:42vh;object-fit:contain}
 .upload{display:block;margin-top:20px;position:relative}
 .upload input{position:absolute;inset:0;height:100%;opacity:0}
 .upload:focus-within{outline:2px solid white}
-[role=status]:not(:empty){position:fixed;bottom:16px;left:5%;background:#ffe1b3;color:#231805;padding:12px;border-radius:6px;z-index:5}
+body>[role=status]:not(:empty){position:fixed;bottom:16px;left:5%;background:#ffe1b3;color:#231805;padding:12px;border-radius:6px;z-index:5}
+#scan{overflow-wrap:anywhere;color:var(--gold)}
+#preview img{max-height:22vh;margin-top:12px}
 .row{flex-wrap:wrap}.score{padding:16px 4px;border-bottom:1px solid var(--edge);font:22px Georgia}
 select{max-width:100%;margin-bottom:14px}
 @media(max-width:700px){

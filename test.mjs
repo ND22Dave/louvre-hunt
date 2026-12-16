@@ -2,6 +2,17 @@ import {chromium} from 'playwright'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {sections,clues} from './clues.js'
+import {matchLabel,titles} from './labels.js'
+import {readFileSync} from 'node:fs'
+const migration=readFileSync('scoring.sql','utf8')
+assert.deepEqual([...migration.matchAll(/^    '([^']+)'/gm)].map(m=>m[1]),titles)
+for(const [index,clue] of clues.entries()){
+  assert(matchLabel(index+1,clue.title),clue.title)
+  for(const alias of titles[index].split('|')) assert(matchLabel(index+1,alias))
+}
+assert(matchLabel(13,'La LIBERTÉ\nguidant le peuple'))
+assert(!matchLabel(10,'Mona Lisa et Vénus de Milo'))
+assert(!matchLabel(10,'Leonardo da Vinci'))
 assert.equal(clues.length,20)
 assert(sections.every(s=>[2,3].includes(s[2].length)))
 // Run only against a local test database containing schema.sql.
@@ -17,10 +28,11 @@ async function open(hash='',practice=false){
   page.on('pageerror',console.error)
   page.on('dialog',d=>d.accept())
   await page.route('**/*',async route=>{
+    if(route.request().url().startsWith('https://cdn.jsdelivr.net/')) return route.continue()
     const path=new URL(route.request().url()).pathname.slice(1)
     if(path==='rest/v1/rpc/louvre'){
       const args=Object.entries(route.request().postDataJSON()).map(([k,v])=>{
-        assert(['action','credential','code_input','nickname','item','jpeg','photo'].includes(k))
+        assert(['action','credential','code_input','nickname','item','jpeg','photo','label_text'].includes(k))
         return k+"=>'"+String(v).replaceAll("'","''")+"'"
       })
       try{return await route.fulfill({contentType:'application/json',body:sql('select public.louvre('+args.join(',')+');')})}
@@ -35,10 +47,29 @@ async function open(hash='',practice=false){
 }
 async function find(page){
   await page.locator('.card').first().click()
-  await page.locator('input[type=file]').setInputFiles('portrait.jpg')
+  await page.locator('#artwork').setInputFiles('portrait.jpg')
   const img=page.locator('#preview img')
   await img.waitFor()
   assert(await img.evaluate(async i=>{await i.decode();return i.naturalHeight<=800&&i.src.length<150024}))
+  for(const text of ['','La Joconde','Grand Sphinx de Tanis']){
+    const data=await page.evaluate(title=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=1000
+      canvas.height=200
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='white'
+      ctx.fillRect(0,0,1000,200)
+      ctx.fillStyle='black'
+      ctx.font='62px serif'
+      ctx.fillText(title,45,120)
+      return canvas.toDataURL().split(',')[1]
+    },text)
+    await page.locator('#label').setInputFiles({name:'label.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})
+    await page.waitForFunction(()=>!document.querySelector('#label').disabled,null,{timeout:70000})
+    const message=await page.textContent('#scan')
+    assert.match(message,!text?/No text/:text==='La Joconde'?/No unique match/:/Label matched/)
+    assert.equal(await page.locator('#preview button').isVisible(),text.startsWith('Grand'))
+  }
   await page.getByText('Confirm find').click()
   await page.getByText('Great Sphinx of Tanis').waitFor()
   await page.click('#dismiss')
@@ -58,7 +89,9 @@ try{
   const call=action=>"select public.louvre('"+action+"','"+hash.slice(1)+"','"+token+"'"
   assert.throws(()=>sql(call('close')+');'),/Only the host/)
   await find(guest)
-  assert.throws(()=>sql(call('find')+",item=>1,jpeg=>'/9j/'||repeat('A',100));"),/already taken/)
+  assert.throws(()=>sql(call('find')+",item=>2);"),/Scan the matching/)
+  assert.throws(()=>sql(call('find')+",item=>2,label_text=>'la joconde');"),/Scan the matching/)
+  assert.throws(()=>sql(call('find')+",item=>1,label_text=>'grand sphinx',jpeg=>'/9j/'||repeat('A',100));"),/already taken/)
   await host.reload()
   await host.getByText('Bags',{exact:true}).click()
   await host.waitForSelector('.slot img[src]')
@@ -66,7 +99,7 @@ try{
   assert(await host.evaluate(()=>document.documentElement.scrollWidth<=375))
   await host.click('#end')
   await host.getByText('Final leaderboard').waitFor()
-  assert.throws(()=>sql(call('find')+",item=>2,jpeg=>'/9j/'||repeat('A',100));"),/Game closed/)
+  assert.throws(()=>sql(call('find')+",item=>2,label_text=>'seated scribe',jpeg=>'/9j/'||repeat('A',100));"),/Game closed/)
   const viewer=await open(hash)
   await viewer.getByText('Final leaderboard').waitFor()
   assert.match(await viewer.locator('.score').first().innerText(),/Sam/)
