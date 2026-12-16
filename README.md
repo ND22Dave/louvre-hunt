@@ -4,7 +4,7 @@ An independent, one-visit photo hunt. Open the [game](https://nd22dave.github.io
 
 ## Enable shared games
 
-1. Run schema.sql once on a new installation, then scoring.sql once. Existing installations only need scoring.sql. Leave the hunt schema outside the exposed schemas. The public louvre function is the sole game API.
+1. Run schema.sql, scoring.sql and expedition.sql in order on a new installation. Apply each once. A site already using label scoring only needs expedition.sql. Leave the hunt schema outside the exposed schemas. The public louvre function is the sole game API.
 2. Set url in config.js to the project URL (no trailing slash) and key to its **publishable** key. Never include a secret or service role key. Commit and push to main. GitHub Pages serves the root directly.
 3. Create a game, send the code or link privately and keep the original browser to close the game. Clearing site data loses player and host access. The code still opens the scores after closing.
 
@@ -18,6 +18,12 @@ Use only for personal visits. Follow [Louvre photography rules](https://contact.
 
 ## Discovery rewards
 
+Pierre’s expedition defaults to 20 finds. Hosts can choose any 5, 10, 15 or 20 from the full set. Map groups the [museum galleries](https://www.louvre.fr/en/visit/map-entrances-directions) into suggested routes. Its diagram is schematic. Confirm room changes on site. Each clue offers a riddle, an illustrated detail and a location with the title. Listen uses the browser’s speech engine. Chimes are optional.
+
+Each find reveals one tile in Vault. Solve the last puzzle at the target to open the chest. Hints, jokes, quizzes and mini-games feed separate awards. One vote per player can move between other players’ photos. The photo with the most votes wins the photography award. Ties share honours. Once closed, open Scores in the original browser for the PNG certificate and optional favourite photo. Bonus play after closing does not change rankings.
+
+Join while online. Once the service worker has cached the site, reopen the same game link for offline access. Keep the tab open to send queued finds and bonus actions after reconnecting. Storage limits apply. The scanner’s initial download, remote models, voting, reviews and certificates with remote photos need connectivity. When a scan fails, send the artwork for host review. The host checks it under Scores and can award the point or ask for a retry. Check that everyone has synced before closing. Late submissions cannot change a closed score. Use the same trusted browser throughout. It stores the player token, game snapshot and pending photos locally.
+
 Every clue shows a historical fact before scoring. After verification, open **Reveal punchline** to finish the dad joke. Each player can revisit their own jokes from Bags, including after the host closes the game.
 
 Each confirmed find adds an engraved badge to the player's own photo slot. Open the slot to see the badge and, for nine finds, choose **Explore in 3D**. Drag to rotate, pinch to zoom and expand **Look closer** for an observation prompt. Other players' photos remain shared. Unlocking is a gameplay rule in the interface. Public assets are accessible outside the game.
@@ -28,6 +34,6 @@ Eight creator-hosted models load on demand via [Sketchfab embeds](https://sketch
 
 ## Verification
 
-With Playwright and Chromium installed, use a disposable local PostgreSQL 17 container named louvre-test-pg with sudo Docker access, no network and roles anon and authenticated. Load schema.sql and scoring.sql then run node test.mjs. Playwright intercepts database requests and runs the function as anon. The browser downloads OCR dependencies from jsDelivr and tests rendered label images. The test creates local sample games and skips the optional Three.js decoration.
+With Playwright and Chromium installed, use a disposable local PostgreSQL 17 container named louvre-test-pg with sudo Docker access, no network and roles anon and authenticated. Load all three SQL files in order then run node test.mjs. Playwright intercepts database requests and runs the function as anon. The browser downloads OCR dependencies from jsDelivr and tests rendered label images. The test creates local sample games and skips the optional Three.js decoration.
 
 [Database functions](https://supabase.com/docs/guides/database/functions) · [Three.js geometry](https://threejs.org/docs/pages/IcosahedronGeometry.html) · [Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)

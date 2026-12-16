@@ -5,11 +5,11 @@ export const sections = [
  ['Which lion with a royal human face guards the crypt?','Great Sphinx of Tanis','Look at the paws. Several kings inscribed their names on this same sphinx, each claiming a piece of its history.','Guardians Pharaohs'],
  ['Who sits cross-legged with a roll of papyrus, waiting for a word?','The Seated Scribe','When Auguste Mariette found this figure in a tomb at Saqqara in 1850, a pair of rock-crystal eyes stared back at him.','Portraits AncientTech']]],
  ['Near Eastern Antiquities','Richelieu',[
- ['Which dark pillar has a king standing before a seated god above rows of tiny marks?','Code of Hammurabi','The marks are wedge-shaped cuneiform. The monument travelled from Babylonia to Susa as war booty.','AncientTech Kings GrandHeist'],
+ ['Which dark stone shows a king and a god above rows of tiny marks?','Code of Hammurabi','The little wedges are a kind of writing called cuneiform. An army took this stone from Babylonia to Susa as a prize.','AncientTech Kings GrandHeist'],
  ['Can you catch a winged bull with five legs in the court of Khorsabad?','Winged human-headed bull','Over 2,700 years ago, the sculptors of Sargon II’s palace gave this guardian an extra leg. It stands still from the front and strides forward from the side.','Guardians GodsAndMonsters']]],
  ['Greek Antiquities','Sully · Denon',[
- ['Which goddess holds her drapery at the hips without either arm?','Venus de Milo','A farmer stumbled upon this goddess on a Greek island in 1820. Look closely at her hips and you may spot where two marble blocks meet.','GodsAndMonsters Marble'],
- ['Who lands on the prow of a stone ship above a staircase?','Winged Victory of Samothrace','In 1950 archaeologists recovered part of the goddess’s right hand. Her hand alone measures 27 centimetres, almost the length of a school ruler.','GodsAndMonsters Marble Voyages'],
+ ['Which goddess holds up her skirt without any arms?','Venus de Milo','A farmer stumbled upon this goddess on a Greek island in 1820. Look closely at her hips and you may spot where two marble blocks meet.','GodsAndMonsters Marble'],
+ ['Who lands on the front of a stone ship above a giant staircase?','Winged Victory of Samothrace','In 1950 archaeologists recovered part of the goddess’s right hand. Her hand alone measures 27 centimetres, almost the length of a school ruler.','GodsAndMonsters Marble Voyages'],
  ['Which goddess reaches for an arrow as a small stag leaps beside her?','Diana of Versailles','The stag helps support the marble figure. The statue once stood in the Hall of Mirrors at Versailles.','GodsAndMonsters RoyalCourt']]],
  ['Italian Sculpture','Denon',[
  ['Which winged lover leans over a reclining woman whose arms form a circle?','Psyche Revived by Cupid’s Kiss','Colonel John Campbell ordered this sculpture in 1787. It was still in Canova’s studio in 1800, when a different buyer snapped it up.','GodsAndMonsters Love Marble'],
@@ -17,9 +17,9 @@ export const sections = [
  ['Italian Painting','Denon',[
  ['Whose folded hands sit below a smile and a winding mountain road?','Mona Lisa','In 1911 the painting disappeared. More than two years later it resurfaced in Florence.','GrandHeist Portraits'],
  ['At which enormous wedding do musicians play below a pair of columns and a blue sky?','The Wedding Feast at Cana','Veronese painted the feast for a Venetian monastery dining hall. The guests once faced real diners.','Feasts Music Voyages'],
- ['Which Madonna sits inside a rocky grotto with an angel pointing across two infants?','Virgin of the Rocks','Leonardo painted two versions of this composition. In the London painting the angel no longer points.','HiddenDetails Leonardo']]],
+ ['Where can you spot two babies and a pointing angel in a cave?','Virgin of the Rocks','Leonardo painted this scene twice. In the London painting the angel no longer points.','HiddenDetails Leonardo']]],
  ['French Painting','Denon',[
- ['Who raises a tricolour above a barricade, with a boy beside her?','Liberty Leading the People','Delacroix painted the July Revolution of 1830. The woman combines an allegory with the street clothes of a Parisian.','Revolution Flags'],
+ ['Who waves a three-coloured flag with a boy beside her?','Liberty Leading the People','Delacroix painted the July Revolution of 1830. He imagined freedom as a woman in the everyday clothes of Paris.','Revolution Flags'],
  ['Which survivors wave cloth at a tiny ship on the horizon?','The Raft of the Medusa','Géricault studied a model of the raft and interviewed survivors of the 1816 shipwreck.','Voyages Survival'],
  ['Which emperor holds a crown above a kneeling woman in white?','The Coronation of Napoleon','David included Napoleon’s mother in a place of honour even though she missed the ceremony.','RoyalCourt HiddenDetails']]],
  ['French Sculpture','Richelieu',[

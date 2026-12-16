@@ -38,7 +38,7 @@ async function open(hash='',practice=false){
     const path=new URL(route.request().url()).pathname.slice(1)
     if(path==='rest/v1/rpc/louvre'){
       const args=Object.entries(route.request().postDataJSON()).map(([k,v])=>{
-        assert(['action','credential','code_input','nickname','item','jpeg','photo','label_text'].includes(k))
+        assert(['action','credential','code_input','nickname','item','jpeg','photo','label_text','target'].includes(k))
         return k+"=>'"+String(v).replaceAll("'","''")+"'"
       })
       try{return await route.fulfill({contentType:'application/json',body:sql('select public.louvre('+args.join(',')+');')})}
@@ -51,7 +51,7 @@ async function open(hash='',practice=false){
   await page.goto(base+hash)
   return page
 }
-async function find(page){
+async function find(page,offline=false){
   await page.locator('.card').first().click()
   assert.equal(await page.textContent('.history p'),clues[0].fact)
   assert.equal(await page.locator('.joke').count(),0)
@@ -77,9 +77,19 @@ async function find(page){
     await page.waitForFunction(()=>!document.querySelector('#label').disabled,null,{timeout:70000})
     const message=await page.textContent('#scan')
     assert.match(message,!text?/No text/:text==='La Joconde'?/No unique match/:/Label matched/)
-    assert.equal(await page.locator('#preview button').isVisible(),text.startsWith('Grand'))
+    assert.equal(await page.locator('#preview .primary').isVisible(),text.startsWith('Grand'))
   }
+  if(offline)await page.route('**/rest/v1/rpc/louvre',route=>route.abort())
   await page.getByText('Confirm find').click()
+  if(offline){
+    await page.waitForSelector('.sync')
+    assert.match(await page.innerText('h2'),/0\/5/)
+    assert.equal(await page.locator('.reward').count(),0)
+    await page.reload()
+    await page.waitForSelector('.sync')
+    await page.unroute('**/rest/v1/rpc/louvre')
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  }
   await page.getByText('Dad joke unlocked').waitFor()
   assert.equal(await page.locator('.joke details p').isVisible(),false)
   await page.getByText('Reveal punchline').click()
@@ -90,10 +100,20 @@ async function find(page){
 }
 try{
   const host=await open()
+  await host.selectOption('#goal','5')
   await host.fill('[name=nickname]','Alex')
   await host.click('[value=create]')
   await host.waitForSelector('#end')
   const hash=new URL(host.url()).hash
+  assert.match(await host.innerText('h2'),/0\/5/)
+  await host.getByText('Map',{exact:true}).click()
+  assert.equal(await host.locator('.route [data-item]').count(),20)
+  await host.locator('[data-wing=Denon]').click()
+  assert.equal(await host.locator('.card').count(),9)
+  await host.locator('.card').first().click()
+  for(let step=0;step<3;step++)await host.click('#hint')
+  assert.match(await host.innerText('#tip'),/Room 703/)
+  await host.click('#dismiss')
   const guest=await open(hash)
   await guest.fill('[name=nickname]','Sam')
   await guest.click('[value=join]')
@@ -102,7 +122,12 @@ try{
   const token=await guest.evaluate(()=>localStorage.louvreToken)
   const call=action=>"select public.louvre('"+action+"','"+hash.slice(1)+"','"+token+"'"
   assert.throws(()=>sql(call('close')+');'),/Only the host/)
-  await find(guest)
+  await find(guest,true)
+  assert.match(await guest.innerText('h2'),/1\/5/)
+  await guest.locator('.card').first().click()
+  await guest.click('#quiz')
+  await guest.getByText('Kings',{exact:true}).click()
+  await guest.click('#dismiss')
   assert.throws(()=>sql(call('find')+",item=>2);"),/Scan the matching/)
   assert.throws(()=>sql(call('find')+",item=>2,label_text=>'la joconde');"),/Scan the matching/)
   assert.throws(()=>sql(call('find')+",item=>1,label_text=>'grand sphinx',jpeg=>'/9j/'||repeat('A',100));"),/already taken/)
@@ -113,10 +138,25 @@ try{
   await host.locator('.slot img').click()
   assert.equal(await host.locator('.joke').count(),0)
   assert.equal(await host.locator('.reward').count(),0)
-  await host.click('#dismiss')
+  await host.click('#vote')
+  await host.waitForSelector('dialog',{state:'hidden'})
+  await guest.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await guest.waitForFunction(()=>JSON.parse(localStorage['hunt:'+location.hash.slice(1)]).marks[JSON.parse(localStorage['hunt:'+location.hash.slice(1)]).me].includes('quiz1'),null,{timeout:13000})
+  const requested=JSON.parse(sql(call('review')+",item=>2,jpeg=>'/9j/'||repeat('A',100));"))
+  const req=requested.requests[0].id
+  assert.throws(()=>sql(call('accept')+",photo=>'"+req+"');"),/Only the host/)
+  await host.reload()
+  await host.getByText('Scores',{exact:true}).click()
+  await host.click('#reviews button')
+  await host.click('#accept')
+  await host.waitForSelector('dialog',{state:'hidden'})
+  assert.match(await host.locator('.score').first().innerText(),/2 \/ 5/)
   assert(await host.evaluate(()=>document.documentElement.scrollWidth<=375))
   await host.click('#end')
   await host.getByText('Final leaderboard').waitFor()
+  const download=host.waitForEvent('download')
+  await host.click('#download')
+  assert.equal((await download).suggestedFilename(),'Louvre-expedition.png')
   assert.throws(()=>sql(call('find')+",item=>2,label_text=>'seated scribe',jpeg=>'/9j/'||repeat('A',100));"),/Game closed/)
   const viewer=await open(hash)
   await viewer.getByText('Final leaderboard').waitFor()
@@ -134,6 +174,9 @@ try{
   })
   await practice.reload()
   await practice.click('#resume')
+  const souvenir=practice.waitForEvent('download')
+  await practice.click('#download')
+  assert.equal((await souvenir).suggestedFilename(),'Louvre-expedition.png')
   await practice.getByText('Bags',{exact:true}).click()
   assert.equal(await practice.locator('.slot .seal').count(),20)
   for(const [index,clue] of clues.entries()){
@@ -155,5 +198,23 @@ try{
   await practice.waitForSelector('iframe[title="The Seated Scribe in 3D"]')
   await practice.click('#dismiss')
   await practice.waitForSelector('iframe',{state:'detached'})
+  await practice.getByText('Vault',{exact:true}).click()
+  assert.equal(await practice.locator('.mosaic .open').count(),20)
+  await practice.click('#final')
+  await practice.click('#smile')
+  await practice.waitForSelector('.prize')
+  await practice.click('#dismiss')
+  await practice.getByText('Bags',{exact:true}).click()
+  for(let n=1;n<=5;n++){
+    await practice.locator('.slot').nth(n-1).click()
+    await practice.click('#play')
+    if(n===1)await practice.click('.portraitTile:has(span)')
+    if(n===2)for(const piece of [0,1,1,3,2,3])await practice.locator('.puzzle button').nth(piece).click()
+    if(n===3)await practice.getByText('SEAL',{exact:true}).click()
+    if(n===4)await practice.getByText('Ready',{exact:true}).click()
+    if(n===5)await practice.getByText('At her hips',{exact:true}).click()
+    if(n!==4)await practice.waitForSelector('#task .guide')
+    await practice.click('#dismiss')
+  }
   console.log('Passed mobile practice, host, guest, photo, duplicate, closure, final ranking')
 }finally{await browser.close()}
