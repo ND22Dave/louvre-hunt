@@ -1,6 +1,7 @@
 import {clues} from './clues.js'
 import {url,key} from './config.js'
 import {matchLabel,readLabel} from './labels.js'
+import {badge,reward,enableViewer} from './rewards.js'
 
 const $ = s=>document.querySelector(s)
 const main = $('main'), dialog = $('dialog'), article = $('article')
@@ -25,9 +26,13 @@ function popup(html){
   dialog.showModal()
 }
 $('#dismiss').onclick=()=>dialog.close()
+dialog.addEventListener('close',()=>{
+  if(!dialog.open) article.replaceChildren()
+})
 $('#rules').onclick=()=>popup(`<small>Field guide</small><h2>How to play</h2>
 <p>Play head to head. Share the code privately and keep the host’s original browser. Add an artwork photo for your bag, then photograph its label. Frame the French or English title closely. For the two apartment clues, scan the room name.</p>
 <p>Your device reads the label. Only the matched title and artwork photo are submitted. Retake a blurry or mismatched label without losing the artwork preview.</p>
+<p>Each find earns a badge. Open your own bag to revisit it and explore selected sculptures in 3D. Some models load from Sketchfab when you tap Explore.</p>
 <p>Each unique find earns one point. Most finds wins, and ties share rank. Everyone with the code can browse the bags and final scores.</p>
 <p>Use a nickname. Keep people out of frame. For personal use only in permanent galleries where permitted. No flash, lights or selfie sticks. Follow posted signs and skip unavailable works.</p>
 <a href="https://www.louvre.fr/en/visit/map-entrances-directions">Museum map</a>`)
@@ -153,7 +158,7 @@ function render(){
   }else if(tab==='Bags'){
     view.innerHTML=players.map(p=>`<h3>${esc(p.name)} · ${score(p)}/20</h3><div class="bag">${clues.map((c,i)=>{
       const id=p.bag[i+1]
-      return `<button class="slot" data-item="${i+1}" data-owner="${p.id}">${id?`<img data-photo="${id}" alt="${c.title}">`:number(i+1)}</button>`
+      return `<button class="slot" data-item="${i+1}" data-owner="${p.id}">${id?`<img data-photo="${id}" alt="${c.title}">${p.id===game.me?badge(i+1):''}`:number(i+1)}</button>`
     }).join('')}</div>`).join('')
     view.querySelectorAll('img').forEach(img=>observer.observe(img))
   }else{
@@ -175,12 +180,14 @@ function detail(item,owner){
   const c=clues[item-1], player=game.players.find(p=>p.id===owner), id=player?.bag[item]
   popup(`<small>${number(item)} · ${c.wing}</small><h3>${c.section}</h3>${tags(c)}
   <p>${c.question}</p>
+  ${id&&owner===game.me?reward(item):''}
   ${id?`<img data-photo="${id}" alt="${c.title}"><small>Found by ${esc(player.name)}</small>`:''}
   ${id||game.closed?`<h3>${c.title}</h3><p>${c.fact}</p>`:
   owner===game.me?`<details><summary>Reveal the name</summary>${c.title}</details>
   <p>Only where permitted. No flash or bystanders. Everyone with the code can see your photo.</p>
   <label class="upload">1 · Add artwork photo<input id="artwork" type="file" accept="image/*"></label><div id="preview"></div>`:'Empty slot'}`)
   if(id) showPhoto($('article img'))
+  if(id&&owner===game.me) enableViewer(item,c.title)
   if($('#artwork')) $('#artwork').onchange=async e=>{
     const file=e.target.files[0], preview=$('#preview')
     if(!file) return

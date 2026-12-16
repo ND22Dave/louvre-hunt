@@ -16,6 +16,14 @@ Anyone with the code can view the artwork photos. Scores refresh every six secon
 
 Use only for personal visits. Follow [Louvre photography rules](https://contact.louvre.fr/hc/fr/articles/12707413739933-Ai-je-le-droit-de-prendre-des-photos) and signs. Check [gallery access](https://www.louvre.fr/en/visit) on the day. Eight themed trails cover selected galleries. Skip inaccessible works. Artwork references include the [Louvre catalogue](https://collections.louvre.fr/en/), [Egyptian galleries](https://www.louvre.fr/en/explore/the-palace/the-guardian-of-egyptian-art) and [Diana of Anet](https://collections.louvre.fr/ark:/53355/cl010091864). Cover image from [Wikimedia Commons, Leonardo da Vinci, Mona Lisa](https://commons.wikimedia.org/wiki/File:Mona_Lisa.jpg).
 
+## Discovery rewards
+
+Each confirmed find adds an engraved badge to the player's own photo slot. Open the slot to see the badge and, for nine finds, choose **Explore in 3D**. Drag to rotate, pinch to zoom and expand **Look closer** for an observation prompt. Other players' photos remain shared. Unlocking is a gameplay rule in the interface. Public assets are accessible outside the game.
+
+The locally hosted venus.glb is an adaptation of [Scan the World's Venus de Milo](https://commons.wikimedia.org/wiki/File:Scan_the_World_-_Venus_de_Milo.stl). The scan and this GLB are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The mesh was simplified to 55,000 triangles, centered, rescaled, rotated upright and converted from STL to GLB for [model-viewer](https://modelviewer.dev/).
+
+Eight creator-hosted models load on demand via [Sketchfab embeds](https://sketchfab.com/developers/viewer). The viewer includes creator, source and license links. The models include reconstructions, a remix and a scan of a plaster cast. Some are for noncommercial use. Check licenses before any commercial use. External viewers require connectivity, WebGL and third-party content access. The badges work without the viewers.
+
 ## Verification
 
 With Playwright and Chromium installed, use a disposable local PostgreSQL 17 container named louvre-test-pg with sudo Docker access, no network and roles anon and authenticated. Load schema.sql and scoring.sql then run node test.mjs. Playwright intercepts database requests and runs the function as anon. The browser downloads OCR dependencies from jsDelivr and tests rendered label images. The test creates local sample games and skips the optional Three.js decoration.

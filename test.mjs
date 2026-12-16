@@ -3,6 +3,9 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {sections,clues} from './clues.js'
 import {matchLabel,titles} from './labels.js'
+import {badge,reward} from './rewards.js'
+assert.equal(new Set(clues.map((_,i)=>badge(i+1))).size,20)
+assert.equal(clues.filter((_,i)=>reward(i+1).includes('id="explore"')).length,9)
 import {readFileSync} from 'node:fs'
 const migration=readFileSync('scoring.sql','utf8')
 assert.deepEqual([...migration.matchAll(/^    '([^']+)'/gm)].map(m=>m[1]),titles)
@@ -20,7 +23,7 @@ function sql(query){
   return execFileSync('sudo',['-n','docker','exec','-i','louvre-test-pg','psql','-XqAt','-U','postgres','-v','ON_ERROR_STOP=1'],
     {input:'set role anon; '+query,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim()
 }
-const browser=await chromium.launch({args:['--no-sandbox']})
+const browser=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader']})
 const base='https://test.invalid/'
 async function open(hash='',practice=false){
   const page=await browser.newPage({viewport:{width:375,height:790},userAgent:'OpenAI File Downloader, XaiImageApiFetch/1.0'})
@@ -47,6 +50,7 @@ async function open(hash='',practice=false){
 }
 async function find(page){
   await page.locator('.card').first().click()
+  assert.equal(await page.locator('.reward').count(),0)
   await page.locator('#artwork').setInputFiles('portrait.jpg')
   const img=page.locator('#preview img')
   await img.waitFor()
@@ -72,6 +76,7 @@ async function find(page){
   }
   await page.getByText('Confirm find').click()
   await page.getByText('Great Sphinx of Tanis').waitFor()
+  await page.getByText('Guardian of Tanis').waitFor()
   await page.click('#dismiss')
 }
 try{
@@ -96,6 +101,9 @@ try{
   await host.getByText('Bags',{exact:true}).click()
   await host.waitForSelector('.slot img[src]')
   assert.equal(await host.locator('.slot').count(),40)
+  await host.locator('.slot img').click()
+  assert.equal(await host.locator('.reward').count(),0)
+  await host.click('#dismiss')
   assert(await host.evaluate(()=>document.documentElement.scrollWidth<=375))
   await host.click('#end')
   await host.getByText('Final leaderboard').waitFor()
@@ -107,5 +115,29 @@ try{
   await practice.fill('[name=nickname]','Local')
   await practice.click('[value=create]')
   await find(practice)
+  await practice.evaluate(()=>{
+    const session=JSON.parse(localStorage.louvrePractice)
+    const bag=session.players[0].bag
+    for(let i=2;i<=20;i++) bag[i]=bag[1]
+    session.closed=true
+    localStorage.louvrePractice=JSON.stringify(session)
+  })
+  await practice.reload()
+  await practice.click('#resume')
+  await practice.getByText('Bags',{exact:true}).click()
+  assert.equal(await practice.locator('.slot .seal').count(),20)
+  await practice.locator('.slot[data-item="5"]').click()
+  await practice.click('#explore')
+  await practice.waitForFunction(()=>document.querySelector('model-viewer')?.loaded,null,{timeout:30000})
+  assert(await practice.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth))
+  await practice.click('#dismiss')
+  await practice.waitForSelector('model-viewer',{state:'detached'})
+  await practice.route('https://sketchfab.com/**',route=>route.fulfill({body:'Embed test'}))
+  await practice.locator('.slot[data-item="2"]').click()
+  assert.equal(await practice.locator('iframe').count(),0)
+  await practice.click('#explore')
+  await practice.waitForSelector('iframe[title="The Seated Scribe in 3D"]')
+  await practice.click('#dismiss')
+  await practice.waitForSelector('iframe',{state:'detached'})
   console.log('Passed mobile practice, host, guest, photo, duplicate, closure, final ranking')
 }finally{await browser.close()}
