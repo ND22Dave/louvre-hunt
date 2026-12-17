@@ -2,7 +2,10 @@
 const version='louvre-expedition-1'
 const files=['./','index.html','style.css','game.js','clues.js','adventure.js','config.js','labels.js','rewards.js','jewel.js','portrait.jpg']
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(version).then(cache=>cache.addAll(files)))
+  // Refresh the existing offline shell so returning devices also get the new configuration.
+  event.waitUntil(caches.open(version).then(cache=>cache.addAll(
+    files.map(file=>new Request(file,{cache:'reload'}))
+  )))
 })
 self.addEventListener('fetch',event=>{
   const request=event.request

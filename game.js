@@ -142,7 +142,7 @@ function home(code=''){
   <button value="join">Join game</button><button type="button" id="results">View results by code</button>`:
   `<button class="primary" value="create">Start practice</button>
   ${localStorage.louvrePractice?'<button type="button" id="resume">Resume practice</button>':''}
-  <span>Practice only · Photos stay on this device.<br>Multiplayer awaits Supabase setup.</span>`}
+  <span>Multiplayer is paused. Practice photos stay on this device.</span>`}
   </form></section><div class="portrait"><div id="seal" aria-hidden="true">✦</div></div></div>`
   const seal=$('#seal')
   import('./jewel.js').then(m=>m.mount(seal)).catch(()=>{seal.textContent='✦'})
