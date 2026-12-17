@@ -1,3 +1,4 @@
+import {entry,t} from './i18n.js'
 // One-based positions are permanent inventory IDs.
 /** @type {[string,string,string[][]][]} */
 export const sections = [
@@ -53,6 +54,15 @@ const jokes = [
  ['Why did the chandelier get invited to every party?', 'It lit up the room and knew how to hang out.'],
  ['Why did the minister bring a telescope to dinner?', 'Someone at the far end asked him to pass the salt.']
 ]
-export const clues = sections.flatMap(([section,wing,rows])=>rows.map(([question,title,fact,tags])=>
+const originals = sections.flatMap(([section,wing,rows])=>rows.map(([question,title,fact,tags])=>
  ({section,wing,question,title,fact,tags:[section.replaceAll(' ',''),...tags.split(' ')]})))
  .map((clue,i)=>({...clue,joke:jokes[i]}))
+export let clues=originals
+export function translateClues(){
+  clues=originals.map((c,i)=>{
+    const row=entry(i+1)
+    if(!row)return c
+    return {...c,title:row[0],question:row[1],fact:row[2],joke:row.slice(5,7),section:t(c.section)}
+  })
+}
+translateClues()

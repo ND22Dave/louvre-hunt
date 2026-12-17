@@ -105,6 +105,31 @@ summary{padding:10px 0}
 .burst{position:sticky;z-index:4;top:0;pointer-events:none;height:0}
 .burst i{display:none}
 .sync{background:#ffe27b;color:#331454;padding:10px;border-radius:14px}
+#language{margin-block:0;margin-inline-start:auto;padding:8px}
+html:lang(ar) body{font-family:"Noto Sans Arabic",Tahoma,system-ui,sans-serif}
+html:lang(zh) body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html:is(:lang(ar),:lang(zh)) :is(h1,h2,h3,header a,.card span,.joke details p){font-family:inherit;font-style:normal}
+header{flex-wrap:wrap}
+.card,.guide{text-align:start}
+.guide>div,form,.hero section{min-width:0}
+.guide,button,h1,h2,h3,p,.tags{overflow-wrap:anywhere}
+.hero h1{font-size:clamp(34px,5vw,68px)}
+nav{flex-wrap:wrap}
+nav button{flex:1 1 auto}
+html[dir=rtl] small{letter-spacing:normal;font-size:14px}
+html[dir=rtl] :is(h1,h2,h3,.card span){line-height:1.45}
+html[dir=rtl] #dismiss{float:left}
+html[dir=rtl] .history{border-left:none;border-right:3px solid var(--gold)}
+html[dir=rtl] .guide .seal{float:right;margin:0 0 0 12px}
+.tiles,.mosaic{direction:ltr}
+@media(max-width:550px){
+ header{gap:4px}
+ header a{flex-basis:100%;justify-content:center}
+ #language{margin-inline-start:0}
+ #rules{max-width:58%}
+ #goal{margin:0}
+ .hero h1{font-size:36px}
+}
 @media(prefers-reduced-motion:no-preference){
  .chest:before{animation:lid .8s ease-out}
  @keyframes lid{from{transform:rotate(0)}}

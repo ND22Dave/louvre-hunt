@@ -1,7 +1,8 @@
 import {clues} from './clues.js'
 import {badge} from './rewards.js'
+import {t,lang,entry,frenchTitle} from './i18n.js'
 
-export const pierre=`<svg class="pierre" role="img" aria-label="Pierre the pigeon" viewBox="0 0 116 110">
+const pierre=`<svg class="pierre" aria-hidden="true" viewBox="0 0 116 110">
 <ellipse fill="#16104e" opacity=".36" cx="55" cy="101" rx="42" ry="6"/>
 <path stroke="#ffad42" stroke-width="6" stroke-linecap="round" d="M51 87v12h9m9-12v12h9"/>
 <path fill="#6270d9" stroke="#281d57" stroke-width="3" d="M8 66l25 4Q28 50 47 38C38 2 97-1 93 34L81 53C109 104 31 109 8 66Z"/>
@@ -10,7 +11,7 @@ export const pierre=`<svg class="pierre" role="img" aria-label="Pierre the pigeo
 <path fill="#ffad42" d="M85 30l24 7-23 8Z"/>
 <circle fill="white" cx="76" cy="30" r="11"/><circle fill="#261647" cx="80" cy="30" r="6"/><circle fill="white" cx="82" cy="27" r="2"/>
 <path fill="#ff5376" d="M38 22Q43 1 67 6l3-5 6 2-3 5q13 3 16 10Z M39 49Q57 68 84 51L73 66Q43 65 39 49L12 54l8-9-9-5Z"/></svg>`
-export const say=text=>`<div class="guide">${pierre}<div><small>Pierre the pigeon</small><div>${text}</div></div></div>`
+export const say=text=>`<div class="guide">${pierre}<div><small>${t('Pierre the pigeon')}</small><div>${text}</div></div></div>`
 
 const hints=[
  [338,'I guard a doorway but never blink.','Look for huge stone paws with writing on them.'],
@@ -37,15 +38,18 @@ const hints=[
 export const wing=n=>n===6?'Denon':n===5||n===7?'Sully':clues[n-1].wing
 export function hint(n,step){
   const [room,riddle,detail]=hints[n-1]
-  return [riddle,`${badge(n)} ${detail}`,`${wing(n)} · Room ${room} · ${clues[n-1].title}`][step]
+  const local=entry(n)
+  const fr=frenchTitle(n)
+  const label=fr&&fr!==clues[n-1].title?`<br><bdi lang="fr">${fr}</bdi>`:''
+  return [local?.[3]||riddle,`${badge(n)} ${local?.[4]||detail}`,`${wing(n)} · ${t('Room {{n}}',{n:room})} · ${clues[n-1].title}${label}`][step]
 }
 export function mapView(bag){
   /** @type {[string,number[]][]} */
   const routes=[['Richelieu',[16,18,17,3,4,19,20]],['Sully',[1,5,7,2]],['Denon',[8,9,6,12,10,11,15,13,14]]]
-  return `<h3>Pick your wing</h3>
-  <div class="plan">${routes.map(([name,ids])=>`<button data-wing="${name}">${name} · ${Array.from(ids).filter(n=>bag[n]).length}/${ids.length}</button>`).join('')}<span>◬<br>Pyramid</span></div>
-  <p>Sketch map · Start where you are. Follow the room signs and skip closed galleries. <a href="https://www.louvre.fr/en/visit/map-entrances-directions" target="_blank" rel="noopener">Official map</a></p>
-  ${routes.map(([name,ids])=>`<h3>${name}</h3><small>Suggested order</small><div class="route">${Array.from(ids).map(n=>`<button data-item="${n}">${bag[n]?'✓':'◇'} Room ${hints[n-1][0]} · ${clues[n-1].section} · #${n}</button>`).join('')}</div>`).join('')}`
+  return `<h3>${t('Pick your wing')}</h3>
+  <div class="plan" dir="ltr">${routes.map(([name,ids])=>`<button data-wing="${name}">${name} · ${ids.filter(n=>bag[n]).length}/${ids.length}</button>`).join('')}<span>◬<br>${t('Pyramid')}</span></div>
+  <p>${t('Sketch map · Start where you are. Follow the room signs and skip closed galleries.')} <a href="https://www.louvre.fr/en/visit/map-entrances-directions" target="_blank" rel="noopener">${t('Official map')}</a></p>
+  ${routes.map(([name,ids])=>`<h3>${name}</h3><small>${t('Suggested order')}</small><div class="route">${ids.map(n=>`<button data-item="${n}">${bag[n]?'✓':'◇'} ${t('Room {{n}}',{n:hints[n-1][0]})} · ${clues[n-1].section} · #${n}</button>`).join('')}</div>`).join('')}`
 }
 
 export function awards(bag,marks){
@@ -61,12 +65,12 @@ export function awards(bag,marks){
     ['Court Jester',count('laugh')>=10,'Reveal ten punchlines'],
     ['Louvre Legend',items.length===20,'Recover all 20 seals']
   ]
-  return {detective,games,knowledge,medals,total:medals.filter(m=>m[1]).length}
+  return {detective,games,knowledge,medals:medals.map(([name,earned,desc])=>[t(name),earned,t(desc)]),total:medals.filter(m=>m[1]).length}
 }
 export function treasure(bag,goal){
   const n=Object.keys(bag).length
-  return `<h3>The lost treasure</h3><div class="mosaic">${Array.from({length:goal},(_,i)=>`<span class="${i<n?'open':''}">${i<n?'':'◆'}</span>`).join('')}</div>
-  ${n>=goal?`<button id="final" class="primary">Solve the final mystery</button>`:`<p>${goal-n} more seals to open the chest.</p>`}`
+  return `<h3>${t('The lost treasure')}</h3><div class="mosaic">${Array.from({length:goal},(_,i)=>`<span class="${i<n?'open':''}">${i<n?'':'◆'}</span>`).join('')}</div>
+  ${n>=goal?`<button id="final" class="primary">${t('Solve the final mystery')}</button>`:`<p>${t('Seals left to open the chest · {{n}}',{n:goal-n})}</p>`}`
 }
 export function celebrate(parent,sound){
   const burst=document.createElement('div')
@@ -92,7 +96,14 @@ export function celebrate(parent,sound){
 export function listen(text){
   window.speechSynthesis.cancel()
   const voice=new SpeechSynthesisUtterance(text)
-  voice.lang='en-US'
+  voice.lang=lang==='zh'?'zh-CN':lang==='en'?'en-US':lang
+  const voices=window.speechSynthesis.getVoices()
+  const preferred=voices.find(v=>v.lang===voice.lang)||voices.find(v=>v.lang.split('-')[0]===lang)
+  if(preferred)voice.voice=preferred
+  voice.onerror=event=>{
+    if(['language-unavailable','voice-unavailable'].includes(event.error))
+      window.alert(t('No voice for this language is installed on this device.'))
+  }
   voice.rate=.9
   window.speechSynthesis.speak(voice)
 }
@@ -104,7 +115,7 @@ export function challenge(box,n,won,quiz=false){
   function finish(){
     if(done)return
     done=true
-    box.innerHTML=say('You cracked it! I knew you were a clever cookie. Did someone say cookie?')
+    box.innerHTML=say(t('You cracked it! I knew you were a clever cookie. Did someone say cookie?'))
     won()
   }
   function ask(question,options){
@@ -116,21 +127,22 @@ export function challenge(box,n,won,quiz=false){
       button.textContent=text
       button.onclick=()=>{
         if(text===answer) finish()
-        else {button.disabled=true;box.querySelector('output').textContent='Try another answer.'}
+        else {button.disabled=true;box.querySelector('output').textContent=t('Try another answer.')}
       }
       box.querySelector('.route').append(button)
     }
   }
   if(mode===0){
     const options=[['Who added names to the stone?','Kings','Bakers','Pirates'],['Where was the figure found?','Saqqara','Paris','Rome'],['What shape are the marks?','Wedges','Hearts','Stars'],['How many legs were carved?','Five','Four','Six'],['Who found the statue?','A farmer','A chef','A sailor'],['How long was the hand?','27 cm','2 cm','2 metres'],['Where did it once stand?','Hall of Mirrors','A cave','A library'],['Who ordered the sculpture?','John Campbell','Napoleon','Louis XIV'],['Who carved it?','Michelangelo','Canova','Puget'],['Where did it turn up?','Florence','London','Madrid'],['Where did the painting hang?','A dining hall','A ship','A stable'],['Which city has the other version?','London','Rome','Athens'],['When was the revolution shown?','1830','1789','1911'],['Who did the artist interview?','Survivors','Kings','Musicians'],['Who missed the ceremony?','His mother','His wife','The emperor'],['Where was the watering place?','Marly','Cana','Tanis'],['What did the statue decorate?','A fountain','A boat','A clock'],['What did the original story feature?','Wolves','Sharks','Dragons'],['Who lived here?','A minister','Napoleon III','Pierre'],['When did the rooms join the museum?','1993','1789','1911']][n-1]
-    ask(options[0],options.slice(1))
+    const local=entry(n)?.slice(9,13)||options
+    ask(local[0],local.slice(1))
   }else if(mode===1){
     const odd=Math.floor(Math.random()*6)
-    box.innerHTML='<p>Spot the difference. Which portrait is winking?</p><div class="tiles"></div>'
+    box.innerHTML=`<p>${t('Spot the difference. Which portrait is winking?')}</p><div class="tiles"></div>`
     for(let i=0;i<6;i++){
       const tile=document.createElement('button')
       tile.className='portraitTile'
-      tile.setAttribute('aria-label','Portrait '+(i+1))
+      tile.setAttribute('aria-label',t('Portrait {{n}}',{n:i+1}))
       if(i===odd){tile.innerHTML='<span></span>';tile.onclick=finish}
       else tile.onclick=()=>{tile.disabled=true}
       box.querySelector('.tiles').append(tile)
@@ -139,10 +151,10 @@ export function challenge(box,n,won,quiz=false){
     const order=[2,0,3,1]
     let selected=-1
     function draw(){
-      box.innerHTML='<p>Tap two pieces to swap them. Rebuild the portrait.</p><div class="tiles puzzle"></div>'
+      box.innerHTML=`<p>${t('Tap two pieces to swap them. Rebuild the portrait.')}</p><div class="tiles puzzle" dir="ltr"></div>`
       order.forEach((piece,i)=>{
         const tile=document.createElement('button')
-        tile.setAttribute('aria-label','Piece '+(piece+1))
+        tile.setAttribute('aria-label',t('Piece {{n}}',{n:piece+1}))
         tile.style.backgroundPosition=(piece%2*100)+'% '+(piece>1?100:0)+'%'
         tile.onclick=()=>{
           if(selected<0){selected=i;tile.classList.add('chosen');return}
@@ -156,13 +168,17 @@ export function challenge(box,n,won,quiz=false){
     }
     draw()
   }else if(mode===3){
-    ask('Pierre’s ancient picture puzzle · ☀ = S, 𓂀 = E, ▲ = A, ☾ = L. Decode ☀ 𓂀 ▲ ☾.',['SEAL','SALE','EELS'])
+    const code=t('SEAL|SALE|EELS').split('|')
+    const letters=Array.from(code[0])
+    const symbols=['☀','𓂀','▲','☾','◆']
+    const key=letters.map((letter,i)=>symbols[i]+' = '+letter).join(' · ')
+    ask(t('Pierre’s picture puzzle. Decode the symbols.')+`<br><bdi dir="${lang==='ar'?'rtl':'ltr'}">${key}<br>${symbols.slice(0,letters.length).join(' ')}</bdi>`,code)
   }else if(mode===4){
     const pick=[n,n%20+1,(n+1)%20+1]
     const target=Math.floor(Math.random()*3)
-    box.innerHTML='<p>Remember these seals, then tap Ready.</p><div class="tiles">'+pick.map(badge).join('')+'</div><button>Ready</button>'
+    box.innerHTML=`<p>${t('Remember these seals, then tap Ready.')}</p><div class="tiles">${pick.map(badge).join('')}</div><button>${t('Ready')}</button>`
     box.querySelector('button').onclick=()=>{
-      box.innerHTML='<p>Which seal was number '+(target+1)+'?</p><div class="tiles"></div>'
+      box.innerHTML=`<p>${t('Which seal was number {{n}}?',{n:target+1})}</p><div class="tiles"></div>`
       for(const i of [2,0,1]){
         const b=document.createElement('button')
         b.innerHTML=badge(pick[i])
@@ -170,8 +186,8 @@ export function challenge(box,n,won,quiz=false){
         box.querySelector('.tiles').append(b)
       }
     }
-  }else if(n===5) ask('Sculpture detective · Rotate Venus above or study the statue. Where do the two marble blocks meet?',['At her hips','At her neck','At her knees'])
-  else ask('Which came first?',['The Code of Hammurabi','The Mona Lisa','The coronation of Napoleon'])
+  }else if(n===5) ask(t('Sculpture detective · Rotate Venus above or study the statue. Where do the two marble blocks meet?'),[t('At her hips'),t('At her neck'),t('At her knees')])
+  else ask(t('Which came first?'),[3,10,15].map(i=>entry(i)?.[0]||clues[i-1].title))
 }
 
 export async function certificate(player,goal,date,medals,photo){
@@ -185,16 +201,18 @@ export async function certificate(player,goal,date,medals,photo){
   ctx.lineWidth=16
   ctx.strokeRect(32,32,1136,1396)
   ctx.textAlign='center'
+  ctx.direction=lang==='ar'?'rtl':'ltr'
   function line(text,y,size,color='#321b60'){
     ctx.fillStyle=color
-    ctx.font='bold '+size+'px Georgia'
+    ctx.font='bold '+size+'px Georgia, system-ui, sans-serif'
     ctx.fillText(text,600,y,1040)
   }
-  line('THE LOUVRE HUNT  •  PARIS',130,46)
+  line(t('THE LOUVRE HUNT  •  PARIS'),130,46)
   line(player.name,250,94,'#ac3156')
   const keys=Object.keys(player.bag)
-  line(keys.length>=goal?'Keeper of the Golden Seals':'Louvre Explorer',330,54)
-  line(keys.length+' / '+goal+' discoveries  •  '+date,408,40)
+  line(t(keys.length>=goal?'Keeper of the Golden Seals':'Louvre Explorer'),330,54)
+  const day=new Date(date).toLocaleDateString(lang,{timeZone:'UTC',dateStyle:'long'})
+  line(t('Discoveries · {{n}}',{n:keys.length+' / '+goal})+'  •  '+day,408,40)
   if(photo){
     const img=new Image()
     img.src=photo
@@ -210,9 +228,9 @@ export async function certificate(player,goal,date,medals,photo){
     ctx.drawImage(img,160+i%10*90,710+Math.floor(i/10)*63,60,60)
   }
   for(let i=0;i<keys.length;i+=2)
-    line(keys.slice(i,i+2).map(k=>clues[Number(k)-1].title).join('   •   '),880+i*20,31)
-  line(medals.filter(m=>m[1]).map(m=>m[0]).join('  •  ')||'Expedition souvenir',1300,36,'#ac3156')
-  line('Signed by Pierre the Pigeon',1380,36)
+    line(keys.slice(i,i+2).map(k=>entry(Number(k))?.[0]||clues[Number(k)-1].title).join('   •   '),880+i*20,31)
+  line(medals.filter(m=>m[1]).map(m=>m[0]).join('  •  ')||t('Expedition souvenir'),1300,36,'#ac3156')
+  line(t('Signed by Pierre the Pigeon'),1380,36)
   const link=document.createElement('a')
   link.download='Louvre-expedition.png'
   link.href=canvas.toDataURL()

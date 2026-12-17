@@ -1,4 +1,5 @@
-import {clues} from './clues.js'
+import {clues,translateClues} from './clues.js'
+import {t,lang,switchLanguage,frenchTitle} from './i18n.js'
 import {url,key} from './config.js'
 import {matchLabel,readLabel} from './labels.js'
 import {badge,reward,enableViewer} from './rewards.js'
@@ -9,7 +10,8 @@ const main = $('main'), dialog = $('dialog'), article = $('article')
 const live = Boolean(url && key)
 const esc = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const number = n=>String(n).padStart(2,'0')
-const tags = c=>'<div class="tags">'+c.tags.map(t=>'#'+t).join(' ')+'</div>'
+const tag=key=>t(key.replace(/([a-z])([A-Z])/g,'$1 $2')).replaceAll(' ','')
+const tags = c=>'<div class="tags">'+c.tags.map(k=>'#'+tag(k)).join(' ')+'</div>'
 const score = p=>Object.keys(p.bag).length
 const themes=[...new Set(clues.flatMap(c=>c.tags))].sort()
 const photos = new Map()
@@ -42,7 +44,7 @@ const credential = localStorage.louvreToken ||= crypto.randomUUID()
 function tell(message){
   const target=dialog.open ? $('article output') : $('body>[role=status]')
   clearTimeout(notice)
-  target.textContent=message
+  target.textContent=t(message)
   notice=setTimeout(()=>target.textContent='',6000)
 }
 function popup(html){
@@ -55,14 +57,23 @@ dialog.addEventListener('close',()=>{
   window.speechSynthesis?.cancel()
   if(!dialog.open) article.replaceChildren()
 })
-$('#rules').onclick=()=>popup(`<small>Field guide</small><h2>How to play</h2>
-<p>Play head to head. Share the code privately and keep the host’s original browser. Add an artwork photo for your bag, then photograph its label. Frame the French or English title closely. For the two apartment clues, scan the room name.</p>
-<p>Your device reads the label. Only the matched title and artwork photo are submitted. Retake a blurry or mismatched label without losing the artwork preview.</p>
-<p>Each clue includes a history fact. Verify your find to earn a badge and a dad joke. Reopen your bag to share the punchline or explore selected sculptures in 3D. Some models load from Sketchfab when you tap Explore.</p>
-<p>Find any works up to the host’s goal. Each earns one point. Ties share rank. Votes and mini-games earn separate awards. Everyone with the code can browse the bags and final scores.</p>
-<p>Try Map for a route, Vault for the treasure and Scores for awards. If scanning fails, send the photo to the host. Keep the page open until pending finds sync before the host closes. Use headphones for narration.</p>
-<p>Use a nickname. Keep people out of frame. For personal use only in permanent galleries where permitted. No flash, lights or selfie sticks. Follow posted signs and skip unavailable works.</p>
-<a href="https://www.louvre.fr/en/visit/map-entrances-directions">Museum map</a>`)
+$('#language').onchange=async()=>{
+  const name=$('[name=nickname]')?.value, code=$('[name=code]')?.value, selected=$('#goal')?.value
+  window.speechSynthesis?.cancel()
+  await switchLanguage($('#language').value)
+  translateClues()
+  if(game)return render()
+  home(code||'')
+  if(name)$('[name=nickname]').value=name
+  if(selected)$('#goal').value=selected
+}
+$('#rules').onclick=()=>popup(`<h2>${t('How to play')}</h2>
+<p>${t('Choose a clue. Photograph the artwork, then scan its French or English title. For the apartments, scan the room name.')}</p>
+<p>${t('Each match earns a point, a badge and a joke. Revisit your bag for punchlines and selected 3D models from Sketchfab.')}</p>
+<p>${t('Use the map for routes, the vault for treasure and scores for awards. Use headphones to listen.')}</p>
+<p>${t(live?'Share your code privately. Everyone with it sees the photos. Ask the host about failed scans. Sync before closing. Ties share rank.':'Multiplayer is paused. Practice photos stay on this device.')}</p>
+<p>${t('Use a nickname. Take personal photos only where permitted. Avoid people, flash, lights and selfie sticks. Follow museum signs.')}</p>
+<a href="https://www.louvre.fr/en/visit/map-entrances-directions">${t('Museum map')}</a>`)
 
 async function rpc(action,data={}){
   if(!live){
@@ -132,17 +143,17 @@ async function change(action,data={}){
 }
 
 function home(code=''){
-  main.innerHTML=`<div class="hero"><section><small>Paris · Musée du Louvre</small>
-  <h1>The Louvre<br><em>Treasure Hunt</em></h1>
-  ${say('Bonjour! I’m Pierre. I scattered 20 golden seals around the Louvre. Help me find them! I’d show you the instructions, but… I ate them.')}
-  <form><input name="nickname" required maxlength="22" placeholder="Explorer name" aria-label="Explorer name">
-  <label>Host’s goal <select id="goal">${[5,10,15,20].map(n=>`<option value="${n}" ${n===20?'selected':''}>Any ${n} finds</option>`).join('')}</select></label>
-  ${live?`<button class="primary" value="create">Create a game</button>
-  <input name="code" maxlength="10" placeholder="Game code" aria-label="Game code" value="${esc(code)}">
-  <button value="join">Join game</button><button type="button" id="results">View results by code</button>`:
-  `<button class="primary" value="create">Start practice</button>
-  ${localStorage.louvrePractice?'<button type="button" id="resume">Resume practice</button>':''}
-  <span>Multiplayer is paused. Practice photos stay on this device.</span>`}
+  main.innerHTML=`<div class="hero"><section><small lang="fr" dir="ltr">Paris · Musée du Louvre</small>
+  <h1>${t('The Louvre')}<br><em>${t('Treasure Hunt')}</em></h1>
+  ${say(t('Bonjour! I’m Pierre. I scattered 20 golden seals around the Louvre. Help me find them! I’d show you the instructions, but… I ate them.'))}
+  <form><input name="nickname" dir="auto" required maxlength="22" placeholder="${t('Explorer name')}" aria-label="${t('Explorer name')}">
+  <label>${t('Goal')} <select id="goal">${[5,10,15,20].map(n=>`<option value="${n}" ${n===20?'selected':''}>${t('Any {{n}} finds',{n})}</option>`).join('')}</select></label>
+  ${live?`<button class="primary" value="create">${t('Create a game')}</button>
+  <input name="code" dir="ltr" maxlength="10" placeholder="${t('Game code')}" aria-label="${t('Game code')}" value="${esc(code)}">
+  <button value="join">${t('Join game')}</button><button type="button" id="results">${t('View results by code')}</button>`:
+  `<button class="primary" value="create">${t('Start practice')}</button>
+  ${localStorage.louvrePractice?`<button type="button" id="resume">${t('Resume practice')}</button>`:''}
+  <span>${t('Multiplayer is paused. Practice photos stay on this device.')}</span>`}
   </form></section><div class="portrait"><div id="seal" aria-hidden="true">✦</div></div></div>`
   const seal=$('#seal')
   import('./jewel.js').then(m=>m.mount(seal)).catch(()=>{seal.textContent='✦'})
@@ -160,7 +171,7 @@ function home(code=''){
     e.preventDefault()
     const nickname=form.elements.namedItem('nickname').value.trim()
     if(!nickname) return tell('Enter a name')
-    if(!live && localStorage.louvrePractice && !confirm('Replace your practice game?')) return
+    if(!live && localStorage.louvrePractice && !confirm(t('Replace your practice game?'))) return
     change(e.submitter.value,{nickname,code_input:live?readCode():'',target:Number($('#goal').value)})
   }
 }
@@ -172,7 +183,7 @@ async function showPhoto(img){
     img.src='data:image/jpeg;base64,'+await photos.get(photo)
   }catch{
     photos.delete(img.dataset.photo)
-    img.alt='Reopen to retry'
+    img.alt=t('Reopen to retry')
   }
 }
 const observer=new IntersectionObserver(entries=>{
@@ -185,59 +196,59 @@ function render(){
   observer.disconnect()
   const players=[...game.players].sort((a,b)=>score(b)-score(a))
   const mine=players.find(p=>p.id===game.me)
-  main.innerHTML=`<div class="row"><div><small>${game.closed?'Final results':live?'Head to head':'Practice'} · ${game.code}</small>
-  <h2>${mine?esc(mine.name)+' · '+score(mine)+'/'+goal():'Expedition complete'}</h2></div>
-  <div class="row">${live?'<button id="share">Share code</button>':''}
-  <button id="audio">Chimes ${sound()?'on':'off'}</button>
-  ${game.host&&!game.closed?'<button id="end">Close game</button>':''}</div></div>
-  ${game.host&&!game.closed&&game.requests?.some(r=>r.state==='waiting')?'<p class="sync">Photos to check · Open Scores</p>':''}
-  ${pending().length?`<p class="sync">${pending().length} updates ${game.closed?'could not count after closing':'waiting to sync · keep this page open'}</p>`:''}
-  <nav>${['Hunt','Map','Bags','Vault','Scores'].map(t=>`<button class="${tab===t?'active':''}">${t}</button>`).join('')}</nav>
+  main.innerHTML=`<div class="row"><div><small>${t(game.closed?'Final results':live?'Head to head':'Practice')} ${live?'· <bdi>'+esc(game.code)+'</bdi>':''}</small>
+  <h2>${mine?'<bdi>'+esc(mine.name)+'</bdi> · <bdi dir="ltr">'+score(mine)+'/'+goal()+'</bdi>':t('Expedition complete')}</h2></div>
+  <div class="row">${live?`<button id="share">${t('Share code')}</button>`:''}
+  <button id="audio">${t(sound()?'Chimes on':'Chimes off')}</button>
+  ${game.host&&!game.closed?`<button id="end">${t('Close game')}</button>`:''}</div></div>
+  ${game.host&&!game.closed&&game.requests?.some(r=>r.state==='waiting')?`<p class="sync">${t('Photos to check · Open Scores')}</p>`:''}
+  ${pending().length?`<p class="sync">${pending().length} · ${t(game.closed?'Too late to sync':'Sync pending · keep this page open')}</p>`:''}
+  <nav>${['Hunt','Map','Bags','Vault','Scores'].map(key=>`<button data-tab="${key}" class="${tab===key?'active':''}">${t(key)}</button>`).join('')}</nav>
   <section id="view"></section>`
   $('#audio').onclick=()=>{localStorage.pierreSound=sound()?'off':'on';render()}
   if($('#share')) $('#share').onclick=async()=>{
-    const text='Louvre Hunt · '+game.code+' '+location.href
+    const text=t('The Louvre Hunt')+' · '+game.code+' '+location.href
     try{
       if(navigator.share) await navigator.share({text})
       else {await navigator.clipboard.writeText(text);tell('Code and link copied')}
-    }catch{tell('Game code '+game.code)}
+    }catch{tell(t('Game code')+' '+game.code)}
   }
   if($('#end')) $('#end').onclick=()=>{
     if(pending().length)return tell('Wait for your phone to sync first.')
     if(game.requests?.some(r=>r.state==='waiting'))return tell('Review pending photos in Scores first.')
-    if(confirm('Have all phones synced? Freeze all scores permanently? Everyone can still see the bags.')) change('close')
+    if(confirm(t(live?'Have all phones synced? Freeze all scores permanently? Everyone can still see the bags.':'Finish practice and freeze the score?'))) change('close')
   }
-  for(const btn of document.querySelectorAll('nav button')) btn.addEventListener('click',()=>{tab=btn.textContent;render()})
+  for(const btn of document.querySelectorAll('nav button')) btn.addEventListener('click',()=>{tab=btn.getAttribute('data-tab');render()})
   const view=$('#view')
   if(tab==='Map'){
     view.innerHTML=mapView(mine?.bag||{})
   }else if(tab==='Vault'){
     if(mine) vault(view,mine)
-    else view.innerHTML='<p>Open your original browser to see your own seals.</p>'
+    else view.textContent=t('Open your original browser to see your own seals.')
   }else if(tab==='Scores'){
-    view.innerHTML='<h3>'+(game.closed?'Final leaderboard':'Leaderboard')+'</h3>'+players.map(p=>
+    view.innerHTML='<h3>'+t(game.closed?'Final leaderboard':'Leaderboard')+'</h3>'+players.map(p=>
       `<div class="row score"><span><em>${players.findIndex(x=>score(x)===score(p))+1}.</em> ${esc(p.name)}</span><b>${score(p)} / ${goal()}</b></div>`).join('')
     results(view,players,mine)
   }else if(tab==='Bags'){
     view.innerHTML=players.map(p=>`<h3>${esc(p.name)} · ${score(p)}/${goal()}</h3><div class="bag">${clues.map((c,i)=>{
       const id=p.bag[i+1]
-      return `<button class="slot" data-item="${i+1}" data-owner="${p.id}">${id?`<img data-photo="${id}" alt="${c.title}">${p.id===game.me?badge(i+1):''}`:number(i+1)}</button>`
+      return `<button class="slot" data-item="${i+1}" data-owner="${p.id}">${id?`<img data-photo="${id}" alt="${esc(c.title)}">${p.id===game.me?badge(i+1):''}`:number(i+1)}</button>`
     }).join('')}</div>`).join('')
     view.querySelectorAll('img').forEach(img=>observer.observe(img))
   }else{
     const count=mine?score(mine):0
-    view.innerHTML=say(count===goal()?'All seals in! Open Vault for the final mystery.':count? `Only ${goal()-count} left. Have you checked the Map? I’m terrible with directions.`:'Pick any clue. Ask me for a hint or tap Listen to hear it.')+
-      (area?`<button id="all">${esc(area)} × Show all wings</button>`:'')+
-      '<select aria-label="Filter clues"><option value="">All themes</option>'+
-      themes.map(t=>`<option value="${t}">#${t}</option>`).join('')+'</select><div class="grid"></div>'
+    view.innerHTML=say(t(count===goal()?'All seals in! Open Vault for the final mystery.':count?'Only {{n}} left. Have you checked the Map? I’m terrible with directions.':'Pick any clue. Ask me for a hint or tap Listen to hear it.',{n:goal()-count}))+
+      (area?`<button id="all">${esc(area)} × ${t('Show all wings')}</button>`:'')+
+      `<select aria-label="${t('Filter clues')}"><option value="">${t('All themes')}</option>`+
+      themes.map(k=>`<option value="${k}">#${tag(k)}</option>`).join('')+'</select><div class="grid"></div>'
     if($('#all'))$('#all').onclick=()=>{area='';render()}
-    $('select').value=filter
     const picker=view.querySelector('select')
+    picker.value=filter
     picker.onchange=()=>{filter=themes[picker.selectedIndex-1]||'';render()}
     $('.grid').innerHTML=clues.map((c,i)=>(filter&&!c.tags.includes(filter))||(area&&wing(i+1)!==area)?'':
-      `<button class="card" data-item="${i+1}"><small>${number(i+1)} · ${wing(i+1)} ${mine?.bag[i+1]?'· ✓ Found':requestState(i+1)}</small>
+      `<button class="card" data-item="${i+1}"><small>${number(i+1)} · ${wing(i+1)} ${mine?.bag[i+1]?'· ✓ '+t('Found'):t(requestState(i+1))}</small>
       <b>${c.section}</b><span>${c.question}</span>${tags(c)}</button>`).join('')
-    if(!$('.grid').childElementCount)$('.grid').textContent='Try another theme or show all wings.'
+    if(!$('.grid').childElementCount)$('.grid').textContent=t('Try another theme or show all wings.')
   }
   view.onclick=e=>{
     const zone=e.target.closest('[data-wing]')
@@ -253,17 +264,17 @@ function detail(item,owner){
   const ready=own&&!game.closed&&!id&&score(player)<goal()
   popup(`<small>${number(item)} · ${wing(item)}</small><h3>${c.section}</h3>${tags(c)}
   <p id="question">${c.question}</p>
-  ${ready?'<div id="tip"></div><button id="hint">Hint 1 of 3</button>':''}
-  <aside class="history"><small>Did you know?</small><p>${c.fact}</p></aside>
-  ${id&&own?`<section class="joke"><small>Dad joke unlocked</small>
-    <p>${c.joke[0]}</p><details><summary>Reveal punchline</summary><p>${c.joke[1]}</p></details>
-    </section>${reward(item)}<div class="row"><button id="play">Mini-game</button><button id="quiz">History quiz</button></div><div id="task"></div>`:''}
-  ${id?`<img data-photo="${id}" alt="${c.title}"><small>Found by ${esc(player.name)}</small>`:''}
-  ${id||game.closed?`<h3>${c.title}</h3>${id&&!own&&game.me&&!game.closed?`<button id="vote">${game.ballot===id?'★ Your pick':'Vote for this photo'}</button>`:''}`:
+  ${ready?`<div id="tip"></div><button id="hint">${t('Hint {{n}} of 3',{n:1})}</button>`:''}
+  <aside class="history"><small>${t('Did you know?')}</small><p>${c.fact}</p></aside>
+  ${id&&own?`<section class="joke"><small>${t('Dad joke unlocked')}</small>
+    <p>${c.joke[0]}</p><details><summary>${t('Reveal punchline')}</summary><p>${c.joke[1]}</p></details>
+    </section>${reward(item)}<div class="row"><button id="play">${t('Mini-game')}</button><button id="quiz">${t('History quiz')}</button></div><div id="task"></div>`:''}
+  ${id?`<img data-photo="${id}" alt="${esc(c.title)}"><small>${t('Found by')} <bdi>${esc(player.name)}</bdi></small>`:''}
+  ${id||game.closed?`<h3>${c.title}</h3>${frenchName(item)}${id&&!own&&game.me&&!game.closed?`<button id="vote">${t(game.ballot===id?'★ Your pick':'Vote for this photo')}</button>`:''}`:
   ready&&!['Waiting for host','Pending sync'].includes(requestState(item))?`
-  <p>Verify your find to unlock a dad joke.</p>
-  <p>Only where permitted. No flash or bystanders. Everyone with the code can see your photo.</p>
-  <label class="upload">1 · Add artwork photo<input id="artwork" type="file" accept="image/*"></label><div id="preview"></div>`:requestState(item)||'Empty slot'}`)
+  <p>${t('Verify your find to unlock a dad joke.')}</p>
+  <p>${t('Only where permitted. No flash or bystanders.')} ${live?t('Everyone with the code can see your photo.'):''}</p>
+  <label class="upload">1 · ${t('Add artwork photo')}<input id="artwork" type="file" accept="image/*"></label><div id="preview"></div>`:t(requestState(item)||'Empty slot')}`)
   if($('#vote'))$('#vote').onclick=()=>change('vote',{photo:id})
   extras(item,player)
   if(id) showPhoto($('article img'))
@@ -271,15 +282,15 @@ function detail(item,owner){
   if($('#artwork')) $('#artwork').onchange=async e=>{
     const file=e.target.files[0], preview=$('#preview')
     if(!file) return
-    preview.textContent='Preparing photo…'
+    preview.textContent=t('Preparing photo…')
     try{
       const jpeg=await compress(file)
       if(e.target.files[0]!==file) return
-      preview.innerHTML=`<img alt="Preview">
-        <p>Frame just the ${item>=19?'room name':'title on the museum label'}. Hold steady and avoid glare. This photo stays on your device.</p>
-        <label class="upload">2 · Scan label<input id="label" type="file" accept="image/*" capture="environment"></label>
-        <p id="scan" role="status"></p><button hidden class="primary">Confirm find · +1</button>
-        ${live?'<button id="review" hidden>Scan failed · Ask host to check</button>':''}`
+      preview.innerHTML=`<img alt="${t('Preview')}">
+        <p>${t(item>=19?'Frame only the room name.':'Frame the French or English title on the label.')} ${t('Avoid glare. The label photo stays on your phone.')}</p>
+        <label class="upload">2 · ${t('Scan label')}<input id="label" type="file" accept="image/*" capture="environment"></label>
+        <p id="scan" role="status"></p><button hidden class="primary">${t('Confirm find · +1')}</button>
+        ${live?`<button id="review" hidden>${t('Scan failed · Ask host to check')}</button>`:''}`
       if($('#review'))$('#review').onclick=()=>change('review',{item,jpeg})
       preview.querySelector('img').src='data:image/jpeg;base64,'+jpeg
       const input=preview.querySelector('#label'), status=preview.querySelector('#scan'), confirm=preview.querySelector('button')
@@ -291,26 +302,26 @@ function detail(item,owner){
         input.disabled=true
         confirm.hidden=true
         if($('#review'))$('#review').hidden=true
-        status.textContent='Reading label… The first scan may take a moment.'
+        status.textContent=t('Reading label… The first scan may take a moment.')
         try{
           const text=await readLabel(label)
           const label_text=matchLabel(item,text)
           if(!label_text){
-            status.textContent=text?'No unique match. Retake just the title. Read “'+text.slice(0,100)+'”':'No text found. Move closer and retake the label.'
+            status.textContent=text?t('No unique match. Retake just the title.')+' “'+text.slice(0,100)+'”':t('No text found. Move closer and retake the label.')
             return
           }
-          status.textContent='Label matched · '+c.title
+          status.textContent=t('Label matched')+' · '+c.title
           confirm.onclick=()=>change('find',{item,jpeg,label_text})
           confirm.hidden=false
         }catch{
-          status.textContent='Could not scan. Check your connection and retry with a clear photo.'
+          status.textContent=t('Could not scan. Check your connection and retry with a clear photo.')
         }finally{
           input.disabled=false
           if(preview.isConnected&&$('#review'))$('#review').hidden=!confirm.hidden
           if(preview.isConnected) (confirm.hidden?status:confirm).scrollIntoView({block:'nearest'})
         }
       }
-    }catch{preview.textContent='Cannot read photo. Try a JPEG or PNG.'}
+    }catch{preview.textContent=t('Cannot read photo. Try a JPEG or PNG.')}
   }
 }
 
@@ -377,12 +388,15 @@ function requestState(item){
   return request?(request.state==='waiting'?'Waiting for host':'Try another photo'):''
 }
 
+function frenchName(item){
+  return lang==='fr'||!frenchTitle(item)?'':`<p lang="fr" dir="ltr">🇫🇷 ${esc(frenchTitle(item))}</p>`
+}
 function extras(item,player){
   function narrate(el){
     if(!el||!window.speechSynthesis)return
     const b=document.createElement('button')
     b.className='speak'
-    b.textContent='♫ Listen'
+    b.textContent='♫ '+t('Listen')
     b.onclick=()=>listen(el.innerText)
     el.after(b)
   }
@@ -397,22 +411,22 @@ function extras(item,player){
       $('#tip').innerHTML=say(hint(item,step++))
       narrate($('#tip .guide'))
       if(step===3)$('#hint').hidden=true
-      else $('#hint').textContent='Hint '+(step+1)+' of 3'
+      else $('#hint').textContent=t('Hint {{n}} of 3',{n:step+1})
     }
   }
   if(!$('.joke'))return
   const count=score(player)
-  if(count%5===0) $('.joke').insertAdjacentHTML('beforebegin',say({
+  if(count%5===0) $('.joke').insertAdjacentHTML('beforebegin',say(t({
     5:'Five seals! High five! Wait, I only have wings.',
     10:'Ten! Half my missing seals. Time for a baguette break.',
     15:'Fifteen! My feathers are standing on end.',
     20:'Twenty! You saved the Louvre. I owe you my finest breadcrumb.'
-  }[count]))
+  }[count])))
   $('.joke details').ontoggle=e=>{if(e.target.open) mark('laugh',item)}
   if(count===goal()){
     const open=document.createElement('button')
     open.className='primary'
-    open.textContent='All seals found · Open Vault'
+    open.textContent=t('All seals found · Open Vault')
     open.onclick=()=>{dialog.close();tab='Vault';render()}
     $('.joke').before(open)
   }
@@ -433,19 +447,19 @@ function extras(item,player){
 
 function vault(view,mine){
   const stats=awards(mine.bag,marks(mine))
-  view.innerHTML=treasure(mine.bag,goal())+'<h3>Achievements · '+stats.total+'/6</h3><div class="grid">'+
+  view.innerHTML=treasure(mine.bag,goal())+'<h3>'+t('Achievements')+' · '+stats.total+'/6</h3><div class="grid">'+
     stats.medals.map(([title,earned,description])=>`<div class="card"><b>${earned?'🏅':'◇'} ${title}</b>${description}</div>`).join('')+'</div>'
   const key='treasure:'+game.code+':'+game.me
   function unlock(){
     localStorage[key]='found'
-    popup(say('You found my golden croissant! I hid it in the one place I never look… under my hat.')+
-      '<div class="prize">🥐<div class="chest"></div></div><h3>Keeper of the Golden Seals</h3><p>You rescued the lost treasure of the Louvre!</p>')
+    popup(say(t('You found my golden croissant! I hid it in the one place I never look… under my hat.'))+
+      `<div class="prize">🥐<div class="chest"></div></div><h3>${t('Keeper of the Golden Seals')}</h3><p>${t('You rescued the lost treasure of the Louvre!')}</p>`)
     celebrate(article,sound())
   }
   if($('#final'))$('#final').onclick=()=>{
     if(localStorage[key])return unlock()
-    popup(say('My last lock needs a password. What does the mysterious portrait behind the seals do?')+
-      '<div class="route"><button>Winks</button><button id="smile">Smiles</button><button>Sneezes</button></div>')
+    popup(say(t('My last lock needs a password. What does the mysterious portrait behind the seals do?'))+
+      `<div class="route"><button>${t('Winks')}</button><button id="smile">${t('Smiles')}</button><button>${t('Sneezes')}</button></div>`)
     for(const b of article.querySelectorAll('button')) b.onclick=()=>b.id==='smile'?unlock():tell('Look at her mouth and try again!')
   }
 }
@@ -453,14 +467,14 @@ function vault(view,mine){
 function results(view,players,mine){
   const waiting=game.requests?.filter(r=>r.state==='waiting')||[]
   if(game.host&&!game.closed&&waiting.length){
-    view.insertAdjacentHTML('afterbegin','<h3>Check photos</h3><div class="route" id="reviews"></div>')
+    view.insertAdjacentHTML('afterbegin','<h3>'+t('Check photos')+'</h3><div class="route" id="reviews"></div>')
     for(const r of waiting){
       const button=document.createElement('button')
       button.textContent=players.find(p=>p.id===r.player).name+' · '+clues[r.item-1].title
       button.onclick=async()=>{
         try{
           const jpeg=await rpc('inspect',{photo:r.id})
-          popup('<h3>'+clues[r.item-1].title+'</h3><img alt="Photo awaiting review"><div class="row"><button id="accept">Award point</button><button id="decline">Ask to retry</button></div>')
+          popup(`<h3>${clues[r.item-1].title}</h3><img alt="${t('Preview')}"><div class="row"><button id="accept">${t('Award point')}</button><button id="decline">${t('Ask to retry')}</button></div>`)
           $('article img').src='data:image/jpeg;base64,'+jpeg
           for(const action of ['accept','decline'])$('#'+action).onclick=()=>change(action,{photo:r.id})
         }catch(error){tell(error.message)}
@@ -469,14 +483,14 @@ function results(view,players,mine){
     }
   }
   const results=players.map(p=>({...awards(p.bag,marks(p)),name:esc(p.name),photos:Math.max(0,...Object.values(p.bag).map(id=>game.votes?.[String(id)]||0))}))
-  view.insertAdjacentHTML('beforeend','<h3>Special awards</h3><p>Bonus titles never change your main score. Open a friend’s photo in Bags to vote. Each player has one vote and can move it before closing.</p>'+
+  view.insertAdjacentHTML('beforeend',`<h3>${t('Special awards')}</h3><p>${t('Bonus titles never change your main score.')} ${live?t('Vote once in Bags for a friend’s photo. You can change your vote before closing.'):''}</p>`+
     Object.entries({detective:'Best detective · no hints',knowledge:'History expert',games:'Mini-game champion',photos:'Best photograph',total:'Most achievements'}).map(([key,name])=>{
       const max=Math.max(...results.map(p=>p[key]))
-      return '<p><b>'+name+'</b><br>'+(max?results.filter(p=>p[key]===max).map(p=>p.name).join(' & ')+' · '+max:'Still up for grabs')+'</p>'
+      return '<p><b>'+t(name)+'</b><br>'+(max?results.filter(p=>p[key]===max).map(p=>p.name).join(' & ')+' · '+max:t('Still up for grabs'))+'</p>'
     }).join(''))
   if(mine&&game.closed){
-    view.insertAdjacentHTML('beforeend','<h3>Your certificate</h3><label>Favourite discovery <select id="favourite"><option value="">No photo</option>'+
-      Object.entries(mine.bag).map(([n,id])=>`<option value="${id}">${clues[Number(n)-1].title}</option>`).join('')+'</select></label><button id="download" class="primary">Download certificate</button>')
+    view.insertAdjacentHTML('beforeend',`<h3>${t('Your certificate')}</h3><label>${t('Favourite discovery')} <select id="favourite"><option value="">${t('No photo')}</option>`+
+      Object.entries(mine.bag).map(([n,id])=>`<option value="${id}">${clues[Number(n)-1].title}</option>`).join('')+`</select></label><button id="download" class="primary">${t('Download certificate')}</button>`)
     $('#download').onclick=async()=>{
       try{
         const photo=$('#favourite').value

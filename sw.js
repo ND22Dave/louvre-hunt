@@ -1,6 +1,8 @@
 // Cache only the public game shell. Keep all RPC requests and personal photos out.
-const version='louvre-expedition-1'
+const version='louvre-languages-1'
 const files=['./','index.html','style.css','game.js','clues.js','adventure.js','config.js','labels.js','rewards.js','jewel.js','portrait.jpg']
+files.push('i18n.js','vendor/i18next/i18next.min.js','vendor/detector/i18nextBrowserLanguageDetector.min.js',
+  ...['ui','activities','themes','messages','es','fr','it','zh','ar'].map(name=>'locales/'+name+'.json'))
 self.addEventListener('install',event=>{
   // Refresh the existing offline shell so returning devices also get the new configuration.
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(

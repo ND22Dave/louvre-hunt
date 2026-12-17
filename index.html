@@ -4,11 +4,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#392383">
 <title>Pierre and the Lost Seals · The Louvre Hunt</title>
-<link rel="stylesheet" href="./style.css?expedition=1">
-<header><a href="./"><svg width="40" height="32" viewBox="0 0 40 30" fill="none" stroke="currentColor"><path d="M2 27 20 3 38 27Z M11 27 24.5 9 M20 27 29 15 M29 27 33.5 21 M29 27 15.5 9 M20 27 11 15 M11 27 6.5 21"/></svg> The Louvre Hunt</a><button id="rules">How to play</button></header>
+<link rel="stylesheet" href="./style.css?languages=1">
+<header><a href="./"><svg width="40" height="32" viewBox="0 0 40 30" fill="none" stroke="currentColor"><path d="M2 27 20 3 38 27Z M11 27 24.5 9 M20 27 29 15 M29 27 33.5 21 M29 27 15.5 9 M20 27 11 15 M11 27 6.5 21"/></svg><span id="brand">The Louvre Hunt</span></a>
+<select id="language" aria-label="Language / Idioma / Langue / Lingua / 语言 / اللغة" dir="ltr">
+<option lang="en" value="en">English</option><option lang="es" value="es">Español</option>
+<option lang="fr" value="fr">Français</option><option lang="it" value="it">Italiano</option>
+<option lang="zh-Hans" value="zh">简体中文</option><option lang="ar" value="ar">العربية</option>
+</select><button id="rules">How to play</button></header>
 <main></main>
 <dialog><button id="dismiss" aria-label="Close">×</button><article></article></dialog>
 <div role="status"></div>
-<script type="importmap">{"imports":{"./clues.js":"./clues.js?expedition=1","./config.js":"./config.js?practice=1"}}</script>
-<script type="module" src="./game.js?expedition=1"></script>
+<script src="./vendor/i18next/i18next.min.js"></script>
+<script src="./vendor/detector/i18nextBrowserLanguageDetector.min.js"></script>
+<script type="importmap">{"imports":{"./clues.js":"./clues.js?languages=1","./adventure.js":"./adventure.js?languages=1","./rewards.js":"./rewards.js?languages=1","./config.js":"./config.js?practice=1"}}</script>
+<script type="module" src="./game.js?languages=1"></script>
 </html>

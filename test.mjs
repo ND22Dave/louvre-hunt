@@ -7,6 +7,27 @@ import {badge,reward} from './rewards.js'
 assert.equal(new Set(clues.map((_,i)=>badge(i+1))).size,20)
 assert.equal(clues.filter((_,i)=>reward(i+1).includes('id="explore"')).length,9)
 import {readFileSync} from 'node:fs'
+const locale=name=>JSON.parse(readFileSync('locales/'+name+'.json','utf8'))
+const languages=['es','fr','it','zh','ar']
+for(const name of ['ui','activities','themes','messages']){
+  for(const [key,values] of Object.entries(locale(name))){
+    assert.equal(values.length,5,key)
+    for(const value of values){
+      assert(value.trim(),key)
+      assert.deepEqual(value.match(/{{\w+}}/g),key.match(/{{\w+}}/g),key)
+    }
+  }
+}
+for(const name of languages){
+  const rows=locale(name)
+  assert.equal(rows.length,20)
+  for(const [i,row] of rows.entries()){
+    assert.equal(row.length,13)
+    assert(row.every((v,j)=>j===8||v.trim()))
+    assert.equal(Boolean(row[8]),reward(i+1).includes('id="explore"'))
+    assert.equal(new Set(row.slice(10)).size,3)
+  }
+}
 const migration=readFileSync('scoring.sql','utf8')
 assert.deepEqual([...migration.matchAll(/^    '([^']+)'/gm)].map(m=>m[1]),titles)
 for(const [index,clue] of clues.entries()){
@@ -28,8 +49,8 @@ function sql(query){
 }
 const browser=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader']})
 const base='https://test.invalid/'
-async function open(hash='',practice=false){
-  const page=await browser.newPage({viewport:{width:375,height:790},userAgent:'OpenAI File Downloader, XaiImageApiFetch/1.0'})
+async function open(hash='',practice=false,locale='en-US'){
+  const page=await browser.newPage({locale,viewport:{width:375,height:790},userAgent:'OpenAI File Downloader, XaiImageApiFetch/1.0'})
   page.setDefaultTimeout(4500)
   page.on('pageerror',console.error)
   page.on('dialog',d=>d.accept())
@@ -99,6 +120,48 @@ async function find(page,offline=false){
   await page.click('#dismiss')
 }
 try{
+  const translated=await open('',true,'es-MX')
+  await translated.waitForSelector('form')
+  assert.equal(await translated.inputValue('#language'),'es')
+  await translated.fill('[name=nickname]','Luna')
+  await translated.selectOption('#goal','5')
+  await translated.selectOption('#language','fr')
+  assert.equal(await translated.inputValue('[name=nickname]'),'Luna')
+  assert.equal(await translated.inputValue('#goal'),'5')
+  await translated.click('[value=create]')
+  await translated.evaluate(()=>{
+    speechSynthesis.speak=utterance=>{window.lastSpeech=[utterance.lang,utterance.text]}
+  })
+  for(const lang of languages){
+    const rows=locale(lang)
+    await translated.selectOption('#language',lang)
+    assert.equal(await translated.getAttribute('html','dir'),lang==='ar'?'rtl':'ltr')
+    assert.equal(await translated.locator('.card').count(),20)
+    assert.deepEqual(await translated.locator('.card span').allTextContents(),rows.map(r=>r[1]))
+    assert(await translated.evaluate(()=>document.documentElement.scrollWidth<=375))
+    await translated.locator('.card').first().click()
+    assert.equal(await translated.textContent('.history p'),rows[0][2])
+    await translated.locator('.speak').first().click()
+    assert.deepEqual(await translated.evaluate(()=>window.lastSpeech),[lang==='zh'?'zh-CN':lang,rows[0][1]])
+    await translated.click('#hint')
+    assert((await translated.innerText('#tip')).includes(rows[0][3]))
+    await translated.click('#dismiss')
+    await translated.click('[data-tab="Map"]')
+    assert.equal(await translated.locator('.route button').count(),20)
+    await translated.click('[data-tab="Hunt"]')
+  }
+  await translated.reload()
+  await translated.click('#resume')
+  assert.equal(await translated.inputValue('#language'),'ar')
+  await translated.click('#end')
+  await translated.waitForSelector('#download')
+  for(const lang of languages){
+    await translated.selectOption('#language',lang)
+    const file=translated.waitForEvent('download')
+    await translated.click('#download')
+    assert.equal((await file).suggestedFilename(),'Louvre-expedition.png')
+  }
+  await translated.close()
   const host=await open()
   await host.selectOption('#goal','5')
   await host.fill('[name=nickname]','Alex')
@@ -198,6 +261,17 @@ try{
   await practice.waitForSelector('iframe[title="The Seated Scribe in 3D"]')
   await practice.click('#dismiss')
   await practice.waitForSelector('iframe',{state:'detached'})
+  for(const lang of languages){
+    await practice.selectOption('#language',lang)
+    const mona=locale(lang)[9]
+    await practice.locator('.slot[data-item="10"]').click()
+    assert.equal(await practice.textContent('.joke > p'),mona[5])
+    assert.equal(await practice.textContent('.reward h3'),mona[7])
+    await practice.click('#quiz')
+    assert.equal(await practice.textContent('#task p'),mona[9])
+    await practice.click('#dismiss')
+  }
+  await practice.selectOption('#language','en')
   await practice.getByText('Vault',{exact:true}).click()
   assert.equal(await practice.locator('.mosaic .open').count(),20)
   await practice.click('#final')

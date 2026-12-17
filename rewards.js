@@ -1,3 +1,5 @@
+import {t,entry} from './i18n.js'
+
 // Inventory IDs follow clues.js. Each seal uses a different engraved motif.
 const seals = [
   ['Guardian of Tanis','M5 33 21 6l9 15 4-5 9 17H5Zm11-15 5 4 4-4M8 38h32M33 7v6m-3-3h6'],
@@ -36,7 +38,7 @@ const models = {
 
 export function badge(item){
   const [name,path]=seals[item-1]
-  return `<svg class="seal" viewBox="-7 -7 62 62" role="img" aria-label="${name}" style="--enamel:hsl(${item*137%360} 48% 23%)">
+  return `<svg class="seal" viewBox="-7 -7 62 62" role="img" aria-label="${entry(item)?.[7]||name}" style="--enamel:hsl(${item*137%360} 48% 23%)">
     <circle cx="24" cy="24" r="29" fill="var(--enamel)" stroke-width="2"/>
     <circle cx="24" cy="24" r="25" fill="none" stroke-dasharray="1 3"/>
     <path d="${path}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
@@ -44,9 +46,9 @@ export function badge(item){
 
 export function reward(item){
   const model=models[item]
-  return `<section class="reward">${badge(item)}<small>Badge earned · No. ${item}</small>
-    <h3>${seals[item-1][0]}</h3>
-    ${model?'<button class="primary" id="explore">Explore in 3D</button>':''}</section>`
+  return `<section class="reward">${badge(item)}<small>${t('Badge earned · No. {{n}}',{n:item})}</small>
+    <h3>${entry(item)?.[7]||seals[item-1][0]}</h3>
+    ${model?`<button class="primary" id="explore">${t('Explore in 3D')}</button>`:''}</section>`
 }
 
 export function enableViewer(item,title){
@@ -57,23 +59,23 @@ export function enableViewer(item,title){
   button.addEventListener('click',async()=>{
     const panel=document.createElement('div')
     button.replaceWith(panel)
-    panel.innerHTML=`<p>Drag to turn · Pinch to zoom</p>
-      <div class="stage">Loading sculpture…</div>
-      ${id?`<p><a href="${link}" target="_blank" rel="noopener noreferrer">Open directly on Sketchfab ↗</a></p>`:''}
-      <details><summary>Look closer</summary><p>${hint}</p></details>
-      <p class="credit"><a href="${link}" target="_blank" rel="noopener noreferrer">${author}${id?' · Sketchfab':' · Simplified GLB'}</a> · <a href="https://creativecommons.org/licenses/${license}/4.0/" target="_blank" rel="noopener noreferrer">CC ${license.toUpperCase()} 4.0</a></p>`
+    panel.innerHTML=`<p>${t('Drag to turn · Pinch to zoom')}</p>
+      <div class="stage">${t('Loading sculpture…')}</div>
+      ${id?`<p><a href="${link}" target="_blank" rel="noopener noreferrer">${t('Open directly on Sketchfab')} ↗</a></p>`:''}
+      <details><summary>${t('Look closer')}</summary><p>${entry(item)?.[8]||hint}</p></details>
+      <p class="credit"><a href="${link}" target="_blank" rel="noopener noreferrer">${author} · ${id?'Sketchfab':t('Simplified GLB')}</a> · <a href="https://creativecommons.org/licenses/${license}/4.0/" target="_blank" rel="noopener noreferrer">CC ${license.toUpperCase()} 4.0</a></p>`
     const stage=panel.querySelector('.stage')
     stage.scrollIntoView({block:'center'})
     if(id){
       const frame=document.createElement('iframe')
-      frame.title=title+' in 3D'
+      frame.title=title+' '+t('in 3D')
       frame.allowFullscreen=true
       frame.referrerPolicy='origin'
       frame.src=link+'/embed?autostart=1'
       stage.replaceChildren(frame)
       return
     }
-    const fail=()=>{stage.textContent='3D unavailable. Check your connection or open the source below.'}
+    const fail=()=>{stage.textContent=t('3D unavailable. Check your connection or open the source below.')}
     try{
       const source='https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js'
       await import(source)

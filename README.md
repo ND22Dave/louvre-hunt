@@ -2,6 +2,12 @@
 
 An independent, one-visit photo hunt. Open the [game](https://nd22dave.github.io/louvre-hunt/) on a phone. With empty configuration the site runs a single local practice game. Starting a fresh practice run replaces the previous score.
 
+## Languages
+
+Each browser chooses English, Spanish, French, Italian, Simplified Chinese or Arabic using the saved language first, then the browser preference. Use the header selector to switch during play. Arabic uses right-to-left reading order. Maps and pictures keep their original orientation. Narration depends on device voices. French gallery labels remain visible alongside the translated title after discovery and in the final hint.
+
+The site serves [i18next](https://www.i18next.com/) 27.2.13 and [i18next-browser-languagedetector](https://github.com/i18next/i18next-browser-languageDetector) 8.3.1 locally with their licenses in vendor. No translation API is involved. English strings live in the game modules. The four shared JSON dictionaries use English keys with translations ordered es, fr, it, zh, ar. Each language’s 20 discovery records follow inventory order. Each row contains title, question, fact, two hints, joke setup and punchline, badge, optional model prompt, quiz question, correct answer and two distractors. Keep OCR aliases and inventory numbers independent of the display language.
+
 ## Enable shared games
 
 1. Run schema.sql, scoring.sql and expedition.sql in order on a new installation. Apply each once. A site already using label scoring only needs expedition.sql. Leave the hunt schema outside the exposed schemas. The public louvre function is the sole game API.
